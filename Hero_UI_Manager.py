@@ -15,6 +15,7 @@ import json
 import time
 from copy import deepcopy
 import math
+import re
 
 color_palettes = {
     "dark": {
@@ -114,7 +115,10 @@ class H_UI_M():
         self.main.switches = {}
         self.main.frames = {}
         self.main.var_dict = {}
-        self.reduced_amounts = {0: "", 1: "k", 2: "M", 3: "B", 4: "T", 5: "Qd"}
+        self.reduced_amounts = {0: "", 1: "k", 2: "M", 3: "B", 4: "T", 5: "Q"}
+        self.expanded_amounts = {"": 0, "k": 1, "M": 2, "B": 3, "T": 4, "Q": 5}
+        self.reduced_number_outputs = True
+        self.regex_reduced_number = r"[0-9]*\.?[0-9]+[k,M,B,T,Q]?"
         self.active_edit_vars = None
         self.edit_vars_requests = {}
 
@@ -781,6 +785,27 @@ class H_UI_M():
         output_string = f'{reduced}{self.reduced_amounts[highest_reduction]}'
         return output_string
 
+    def format_number_to_string(self, number):
+        if self.reduced_number_outputs:
+            return self.reduced_number(number)
+        else:
+            return str(number)
+
+    def format_str_to_number(self, number):
+        try:
+            isolated_number = re.search(self.regex_reduced_number, number).group()
+        except:
+            isolated_number = "0"
+            self.logger.error("failed to parse number: " + number + ", " + str(type(number)))
+        scale_letter = isolated_number[-1]
+        numerical_part = isolated_number[:-1]
+        if scale_letter not in self.expanded_amounts:
+            scale_letter = ""
+            numerical_part = isolated_number
+        if numerical_part == "":
+            numerical_part = "0"
+        return float(numerical_part) * 10 **(3 * self.expanded_amounts[scale_letter])
+
     def deepmultiply(self, obj, multiplier):
         """
         Multiplies all number values in an object.
@@ -811,6 +836,7 @@ class H_UI_M():
         return
 
     def function_composition(self, f, g):
+        """Composite f o g"""
         if f is None and g is None:
             return None
         if f is None and g is not None:
@@ -818,7 +844,7 @@ class H_UI_M():
         if f is not None and g is None:
             return f
         if f is not None and g is not None:
-            return lambda x: f(g(x))
+            return lambda *args, **kwargs: f(g(*args, **kwargs))
 
     def time_number(self, time_unit, time_amount, custom_time_unit_seconds=1.0):
         """
@@ -1177,8 +1203,6 @@ class Hvar():
             self.tkvar, self.widget = huim.def_output_var(dtype=self.dtype, frame=huim.main.frames[self.frame],
                                                  L_text=f"{self.name_display}:", initial=self.formatted_initial,
                                                  h=self.widget_height, w=self.widget_width)
-        elif self.vtype == "storage":
-            self.tkvar = huim.def_var(dtype=self.dtype, initial=self.initial)
         if self.switch_initial is not None:
             self.tk_output_switch, widget = huim.def_input_var(dtype=bool, frame=huim.main.frames[self.frame], L_text="", initial=self.switch_initial)
             self.widget.append(widget[-1])
