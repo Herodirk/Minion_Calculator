@@ -23,7 +23,7 @@ class Calc_add_ons():
         self.calc = calculator
 
         self.calc.huim.new_edit_vars("basic_minion_loop", {
-            "setup_cost_limit": {"dtype": float, "display": "Setup Cost Limit", "initial": 0, "options": None},
+            "setup_cost_limit": {"dtype": str, "display": "Setup Cost Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
             "auto_crystal": {"dtype": bool, "display": "Automatic Crystal", "initial": True, "options": None},
             "auto_afkpet": {"dtype": bool, "display": "Automatic AFK Pet", "initial": True, "options": None},
             "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}

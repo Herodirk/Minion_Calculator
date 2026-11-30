@@ -196,6 +196,7 @@ class Calculator(tk.Tk):
             "window_height": 750,
             "calculated_ID": "",
             "data_version": 0,
+            "number_shorthand": True,
         }
         if not self.settings_file.is_file():
             self.settings_file.write_text(json.dumps(self.default_settings, indent=4, sort_keys=True), encoding="utf-8")
@@ -226,13 +227,14 @@ class Calculator(tk.Tk):
 
         # Define variables
         self.data_version = HPM.Hvar(self.huim, key="data_version", vtype="storage", dtype=int, display="Data Version", initial=found_settings["data_version"])
-        self.API_auto_update = HPM.Hvar(self.huim, key="API_auto_update", vtype="storage", dtype=bool, display="API Auto Update", initial=found_settings["API_auto_update"])
-        self.API_cooldown = HPM.Hvar(self.huim, key="API_cooldown", vtype="storage", dtype=int, display="API Cooldown (s)", initial=found_settings["API_cooldown"])
-        self.pet_API_cooldown = HPM.Hvar(self.huim, key="pet_API_cooldown", vtype="storage", dtype=int, display="Pet API Cooldown (s)", initial=found_settings["pet_API_cooldown"])
-        self.compact_tolerance = HPM.Hvar(self.huim, key="compact_tolerance", vtype="storage", dtype=int, display="Over-compacting (coin)", initial=found_settings["compact_tolerance"])
-        self.output_to_clipboard = HPM.Hvar(self.huim, key="output_to_clipboard", vtype="storage", dtype=bool, display="Output to Clipboard", initial=found_settings["output_to_clipboard"])
-        self.debug_mode = HPM.Hvar(self.huim, key="debug_mode", vtype="storage", dtype=bool, display="Debug Mode", initial=found_settings["debug_mode"])
-        self.color_palette = HPM.Hvar(self.huim, key="color_palette", vtype="storage", dtype=str, display="Color Palette", initial=found_settings["color_palette"], options=list(HPM.color_palettes.keys()))
+        self.number_shorthand = HPM.Hvar(self.huim, key="number_shorthand", vtype="setting", dtype=bool, display="Number Shorthand", initial=found_settings["number_shorthand"])
+        self.API_auto_update = HPM.Hvar(self.huim, key="API_auto_update", vtype="setting", dtype=bool, display="API Auto Update", initial=found_settings["API_auto_update"])
+        self.API_cooldown = HPM.Hvar(self.huim, key="API_cooldown", vtype="setting", dtype=int, display="API Cooldown (s)", initial=found_settings["API_cooldown"])
+        self.pet_API_cooldown = HPM.Hvar(self.huim, key="pet_API_cooldown", vtype="setting", dtype=int, display="Pet API Cooldown (s)", initial=found_settings["pet_API_cooldown"])
+        self.compact_tolerance = HPM.Hvar(self.huim, key="compact_tolerance", vtype="setting", dtype=int, display="Over-compacting (coin)", initial=found_settings["compact_tolerance"])
+        self.output_to_clipboard = HPM.Hvar(self.huim, key="output_to_clipboard", vtype="setting", dtype=bool, display="Output to Clipboard", initial=found_settings["output_to_clipboard"])
+        self.debug_mode = HPM.Hvar(self.huim, key="debug_mode", vtype="setting", dtype=bool, display="Debug Mode", initial=found_settings["debug_mode"])
+        self.color_palette = HPM.Hvar(self.huim, key="color_palette", vtype="setting", dtype=str, display="Color Palette", initial=found_settings["color_palette"], options=HPM.color_palettes_names)
         self.template = HPM.Hvar(self.huim, key="template", vtype="input", display="Templates", initial="Choose Template", dtype=str, frame="inputs_minion_grid", options=list(templateList.keys()), command=self.load_template)
         self.load_ID = HPM.Hvar(self.huim, key="load_id", vtype="input", dtype=str, frame="inputs_minion_grid", display="Load ID", initial=found_settings["calculated_ID"])
         self.minion = HPM.Hvar(self.huim, key="minion", vtype="input", dtype=str, display="Minion", frame="inputs_minion_grid", initial="CUSTOM_MINION", options=self.md.input_options["minion"], command=lambda x: self.multiswitch('minion', x))
@@ -337,7 +339,7 @@ class Calculator(tk.Tk):
 
         self.huim.logger.debug("Variables initialized")
 
-        self.huim.new_edit_vars("settings", {"API_auto_update": None, "API_cooldown": None, "pet_API_cooldown": None, "compact_tolerance": None, "output_to_clipboard": None, "debug_mode": None, "color_palette": None}, self.edit_settings, 0.2, 0.3)
+        self.huim.new_edit_vars("settings", {var_key: {"dtype": var_data.dtype, "display": var_data.get_display(), "initial": var_data.get(True), "options": var_data.formatted_options, "parsing": var_data.parsing_function} for var_key, var_data in self.var_dict.items() if var_data.vtype == "setting"}, self.edit_settings, 0.2, 0.4)
         self.md.create_custom_inputs_edit_vars(self.md.custom_inputs_edit_tree, "start")
 
         # Create widgets for controls menu and placing them
@@ -2480,6 +2482,8 @@ class Calculator(tk.Tk):
         return
     
     def edit_settings(self, new_settings):
+        for setting in new_settings.keys():
+            self.var_dict[setting].set_ui()
         if new_settings["debug_mode"]:
             self.huim.logger.setLevel(10)
         else:
@@ -2490,6 +2494,7 @@ class Calculator(tk.Tk):
         if new_settings["pet_API_cooldown"] < 60:
             self.pet_API_cooldown.set(60)
             self.huim.logger.warning("Pet API Cooldown may not be lower than 60 seconds")
+        self.huim.reduced_number_outputs = new_settings["number_shorthand"]
         return
 
     def save_calculator_data(self):

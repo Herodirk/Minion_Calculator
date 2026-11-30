@@ -17,6 +17,13 @@ from copy import deepcopy
 import math
 import re
 
+color_palettes_names = {
+    "Dark": "dark",
+    "Dark Red": "dark_red",
+    "Light": "light",
+    "Gray Text": "gray_text"
+}
+
 color_palettes = {
     "dark": {
         "background": "black",
@@ -286,7 +293,7 @@ class H_UI_M():
             var.set(initial)
         return var
 
-    def def_input_var(self, dtype, frame, L_text, initial=None, options=None, cmd=None, checkbox_text=None, w=None, h=None, existing_var=None):
+    def def_input_var(self, dtype, frame, L_text, initial=None, options=None, cmd=None, checkbox_text=None, w=None, h=None):
         """
         defVarI: define variable input
         Generates a Tkinter variable, a label and an input widget.
@@ -323,10 +330,7 @@ class H_UI_M():
             List containing the label and the input widget.
 
         """
-        if existing_var is None:
-            var = self.def_var(dtype, initial=initial)
-        else:
-            var = existing_var
+        var = self.def_var(dtype, initial=initial)
         if dtype != bool:
             if options is not None:
                 input_widget = ttk.Combobox(frame, textvariable=var, values=options, state="readonly", width=1 + len(str(max(options, key=lambda x: len(str(x))))), height=20)
@@ -1035,7 +1039,8 @@ class H_UI_M():
         #       dtype : data type,
         #       display : str,
         #       initial : value of dtype,
-        #       options : list
+        #       options : list,
+        #       parsing : function
         #   },
         #   dict_key : {
         #       dtype := dict,
@@ -1045,8 +1050,12 @@ class H_UI_M():
         # }
         self.edit_vars_requests[request_id] = {}
         self.edit_vars_requests[request_id]["variables"] = {}
+        self.edit_vars_requests[request_id]["parse_funcs"] = {}
         # frame : main frame
         # exit_func : exit function
+        # parse_funcs : {
+        #   edit_vars_key : function
+        # }
         # variables : {
         #   edit_vars_key : tkvar 
         #   edit_dict_key : {listbox : tkvar, edit_key : tkvar, edit_val : tkvar, dict: dict }
@@ -1060,9 +1069,7 @@ class H_UI_M():
         
         widgets_dict = {}
         for var_key, var_data in variables.items():
-            if var_data is None:
-                self.edit_vars_requests[request_id]["variables"][var_key], widgets_dict[var_key] = self.def_input_var(self.main.var_dict[var_key].dtype, new_edit_vars_grid, f"{self.main.var_dict[var_key].get_display()}:", None, self.main.var_dict[var_key].options, None, existing_var=self.main.var_dict[var_key].tkvar)
-            elif var_data["dtype"] == dict:
+            if var_data["dtype"] == dict:
                 self.edit_vars_requests[request_id]["variables"][var_key] = {}
                 self.edit_vars_requests[request_id]["variables"][var_key]["listbox"], widgets_dict[var_key + "_listbox"] = self.def_output_var(new_edit_vars_grid, dict, f"{var_data['display']}:", var_data["initial"], 35, 10)
                 self.edit_vars_requests[request_id]["variables"][var_key]["listbox"].set([f'{init_key}: {init_val}' for init_key, init_val in var_data["initial"].items()])
@@ -1072,6 +1079,8 @@ class H_UI_M():
                 self.edit_vars_requests[request_id]["variables"][var_key]["dict"] = var_data["initial"]
             else:
                 self.edit_vars_requests[request_id]["variables"][var_key], widgets_dict[var_key] = self.def_input_var(var_data["dtype"], new_edit_vars_grid, f"{var_data['display']}:", var_data["initial"], var_data["options"], None)
+            if "parsing" in var_data:
+                self.edit_vars_requests[request_id]["parse_funcs"][var_key] = var_data["parsing"]
 
         self.fill_grid(widgets_dict.values(), new_edit_vars_grid)
 
@@ -1127,9 +1136,13 @@ class H_UI_M():
         try:
             for var_key, tkvar in self.edit_vars_requests[request_id]["variables"].items():
                 if type(tkvar) != dict:
-                    results[var_key] = tkvar.get()
+                    var_val = tkvar.get()
                 else:
-                    results[var_key] = tkvar["dict"]
+                    var_val = tkvar["dict"]
+                if var_key in self.edit_vars_requests[request_id]["parse_funcs"] and self.edit_vars_requests[request_id]["parse_funcs"][var_key] is not None:
+                    results[var_key] = self.edit_vars_requests[request_id]["parse_funcs"][var_key](var_val)
+                else:
+                    results[var_key] = var_val
         except tk._tkinter.TclError:
             self.logger.error("Inputted wrong data type, please try again")
         else:

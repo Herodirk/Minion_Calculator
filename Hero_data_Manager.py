@@ -126,6 +126,7 @@ class H_data_M():
             "CUSTOM_RARITY.max_lvl_pet_xp_amount": 25353230,
             "PET_CUSTOM_PET.pet_prices.CUSTOM_RARITY.min": 0,
             "PET_CUSTOM_PET.pet_prices.CUSTOM_RARITY.max": 20000000,
+            "CUSTOM_UPGRADE.toggle": False,
             "CUSTOM_UPGRADE.speed_boost": 0,
             "CUSTOM_UPGRADE.drop_multiplier": 1,
             "CUSTOM_UPGRADE.xp_multiplier": 1,
@@ -225,7 +226,7 @@ class H_data_M():
             "Custom Upgrade": {
                 "Cancel": "Attribute to edit",
                 "General": {
-                    "custom_upgrade_toggle": None,
+                    "CUSTOM_UPGRADE.toggle": {"dtype": bool, "display": "Apply Custom Upgrade", "options": None, "parsing": lambda x: [self.huim.main.custom_upgrade_toggle.set(x), x][1]},
                     "CUSTOM_UPGRADE.speed_boost": {"dtype": float, "display": "Custom Upgrade Speed boost", "options": None},
                     "CUSTOM_UPGRADE.drop_multiplier": {"dtype": float, "display": "Custom Upgrade Drop multiplier", "options": None},
                     "CUSTOM_UPGRADE.xp_multiplier": {"dtype": float, "display": "Custom Upgrade XP multiplier", "options": None},
