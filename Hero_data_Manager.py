@@ -126,7 +126,7 @@ class H_data_M():
             "CUSTOM_RARITY.max_lvl_pet_xp_amount": 25353230,
             "PET_CUSTOM_PET.pet_prices.CUSTOM_RARITY.min": 0,
             "PET_CUSTOM_PET.pet_prices.CUSTOM_RARITY.max": 20000000,
-            "CUSTOM_UPGRADE.toggle": False,
+            # "CUSTOM_UPGRADE.toggle": False,  # not saved
             "CUSTOM_UPGRADE.speed_boost": 0,
             "CUSTOM_UPGRADE.drop_multiplier": 1,
             "CUSTOM_UPGRADE.xp_multiplier": 1,
@@ -369,6 +369,12 @@ class H_data_M():
                 return fallback
             data_pointer = data_pointer[key]
         return data_pointer
+
+    def get_display(self, data_ID):
+        if "display" not in self.calculator_data[data_ID]:
+            self.huim.logger.warning(f"Could not find display for {data_ID}")
+            return data_ID
+        return self.calculator_data[data_ID]["display"]
 
     def check_data(self, data_location):
         data_pointer = self.calculator_data

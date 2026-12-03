@@ -80,7 +80,7 @@ logging.basicConfig(
 #%% Hero UI Manager
 
 class H_UI_M():
-    def __init__(self, main, windowTitle, windowWidth, windowHeight, palette="dark", debug_mode=False):
+    def __init__(self, main, windowTitle, windowWidth, windowHeight, palette="dark", debug_mode=False, shorthand_number_outputs=True):
         """
         H_UI_M: Hero UI Manager, main class for Hero UI Manager functions
         Initializes Hero UI Manager. Sets the chosen color palette. Configures the main window. Creates dict variables for storage of switches and frames.
@@ -123,9 +123,9 @@ class H_UI_M():
         self.main.frames = {}
         self.main.var_dict = {}
         self.reduced_amounts = {0: "", 1: "k", 2: "M", 3: "B", 4: "T", 5: "Q"}
-        self.expanded_amounts = {"": 0, "k": 1, "M": 2, "B": 3, "T": 4, "Q": 5}
-        self.reduced_number_outputs = True
-        self.regex_reduced_number = r"[0-9]*\.?[0-9]+[k,M,B,T,Q]?"
+        self.expanded_amounts = {"": 0, "k": 1, "M": 2, "B": 3, "T": 4, "Q": 5, "K": 1, "m": 2, "b": 3, "t": 4, "q": 5}
+        self.reduced_number_outputs = shorthand_number_outputs
+        self.regex_reduced_number = r"[0-9]*\.?[0-9]+[k,M,B,T,Q,K,m,b,t,q]?"
         self.active_edit_vars = None
         self.edit_vars_requests = {}
 
@@ -699,12 +699,9 @@ class H_UI_M():
             if var_key not in self.main.var_dict:
                 self.logger.warning(f"{var_key} key not in self.var_dict")
                 continue
-            if self.main.var_dict[var_key].dtype in [dict, list]:
-                var_values[var_key] = deepcopy(self.main.var_dict[var_key].list)
-            else:
-                if from_ui:
-                    self.main.var_dict[var_key].get_ui()
-                var_values[var_key] = self.main.var_dict[var_key].get(formatted)
+            if from_ui:
+                self.main.var_dict[var_key].get_ui()
+            var_values[var_key] = self.main.var_dict[var_key].get(formatted)
         return var_values
 
     def mass_set(self, var_key_vals, formatted=False, to_ui=False):
@@ -726,16 +723,9 @@ class H_UI_M():
             if var_key not in self.main.var_dict:
                 self.logger.warning(f"Output {var_key} not found in self.var_dict")
                 continue
-            if (var_dtype := self.main.var_dict[var_key].dtype) in [dict, list]:
-                self.main.var_dict[var_key].list.clear()
-                if var_dtype is dict:
-                    self.main.var_dict[var_key].list.update(var_key_vals[var_key])
-                else:
-                    self.main.var_dict[var_key].list.extend(var_key_vals[var_key])
-            else:
-                self.main.var_dict[var_key].set(var_key_vals[var_key], formatted)
-                if to_ui:
-                    self.main.var_dict[var_key].set_ui()
+            self.main.var_dict[var_key].set(var_key_vals[var_key], formatted)
+            if to_ui:
+                self.main.var_dict[var_key].set_ui()
         return
 
     def check_json(self, file, default):
@@ -793,6 +783,8 @@ class H_UI_M():
         if self.reduced_number_outputs:
             return self.reduced_number(number)
         else:
+            if int(number) == number:
+                number = int(number)
             return str(number)
 
     def format_str_to_number(self, number):
@@ -1196,9 +1188,6 @@ class Hvar():
         # Generated data:
         self.val = self.initial  # internal value
         self.tkvar = None  # tkinter variable
-        self.list = None
-        if self.dtype in [list, dict]:
-            self.list = self.initial
         self.widget = None
         self.tk_output_switch = None
 
@@ -1266,23 +1255,6 @@ class Hvar():
             return False
         else:
             return tag in self.tags
-
-    def update_listbox(self, key_format_function=lambda x: x, value_format_function=lambda x: x, filter=lambda key, val: True) -> None:
-        if self.dtype not in [dict, list]:
-            return
-        listbox_list = []
-        if self.dtype is dict:
-            for key, val in self.list.items():
-                if not filter(key, val):
-                    continue
-                listbox_list.append(f'{key_format_function(key)}: {value_format_function(val)}')
-        elif self.dtype is list:
-            for val in self.list:
-                if not filter(None, val):
-                    continue
-                listbox_list.append(key_format_function(val))
-        self.set_ui(listbox_list)
-        return
 
     def update_option_list(self, new_list, formatted=False):
         if self.dtype == bool:

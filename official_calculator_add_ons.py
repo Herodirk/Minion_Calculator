@@ -68,10 +68,10 @@ class Calc_add_ons():
     def old_corrupted_frags(self):
         # This Add-on is inactive, to turn it back on uncomment the add-on in self.add_ons_data in __init__
         """Outputs the total profit for the old price of Corrupted Fragments"""
-        if "CORRUPTED_FRAGMENT" not in self.calc.itemtype_profit.list:
+        if "CORRUPTED_FRAGMENT" not in self.calc.itemtype_profit.get():
             self.calc.collect_add_on_output("Old Corrupted Frag profit", "Setup does not produce Corrupted Fragments")
             return
-        corrupted_frag_profit = self.calc.itemtype_profit.list["CORRUPTED_FRAGMENT"]
+        corrupted_frag_profit = self.calc.itemtype_profit.get()["CORRUPTED_FRAGMENT"]
         total_profit = self.calc.total_profit.get()
         self.calc.collect_add_on_output("Old Corrupted Frag profit", f"{self.calc.huim.reduced_number(total_profit + 19 * corrupted_frag_profit, 2)}")
         return
@@ -416,9 +416,9 @@ class Calc_add_ons():
         return
 
     def craft_material_amount(self):
-        setup_data = self.calc.huim.mass_get(["minion", "miniontier", "amount", "extracost"])
+        setup_data = self.calc.huim.mass_get(["minion", "miniontier", "amount"])
         materials = self.calc.md.minion_cost_sum(setup_data["minion"], setup_data["miniontier"])
-        extra_costs_string = setup_data["extracost"]
+        extra_costs_string = self.calc.extracost.get(True)
         materials_string = ", ".join([f"{amount * setup_data["amount"]} {self.calc.md.calculator_data[material]["display"]}" for material, amount in materials.items() if material in self.calc.md.calculator_data])
         if extra_costs_string != "None":
             materials_string += ", " + extra_costs_string
@@ -798,6 +798,5 @@ class Calc_add_ons():
             "optimal_tier_free_will": free_will_optimal_tier,
         })
         self.calc.huim.mass_set(outputs, False, True)
-        self.calc.update_listboxes()
         self.calc.collect_add_on_output("Manual Harvesting", ", ".join(manual_harvesting_notes))
         return
