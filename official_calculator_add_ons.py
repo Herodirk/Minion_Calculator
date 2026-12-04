@@ -16,6 +16,7 @@ The Official Add-ons include:
 """
 
 import numpy as np
+from copy import deepcopy
 import math
 
 class Calc_add_ons():
@@ -28,8 +29,18 @@ class Calc_add_ons():
             "auto_afkpet": {"dtype": bool, "display": "Automatic AFK Pet", "initial": True, "options": None},
             "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
             }, lambda results: self.basic_minion_loop(results))
-        self.calc.huim.new_edit_vars("inferno_minion_loop", {"setup_cost_limit": {"dtype": float, "display": "Setup Cost Limit", "initial": 0, "options": None}, "amount_limit": {"dtype": int, "display": "Minion Amount Limit", "initial": 32, "options": None}, "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}}, lambda results: self.inferno_minion_loop(results))
-        self.calc.huim.new_edit_vars("collection_maxing", {"sort_by": {"dtype": str, "display": "Sort By", "initial": "Fastest Time", "options": ["Fastest Time", "Lowest Setup Cost", "Lowest Total Cost"]}, "time_limit": {"dtype": float, "display": "Time Limit", "initial": 0, "options": None}, "setup_cost_limit": {"dtype": float, "display": "Setup Cost Limit", "initial": 0, "options": None}, "amount_limit": {"dtype": int, "display": "Minion Amount Limit", "initial": 32, "options": None}, "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}}, lambda results: self.collection_maxing(results))
+        self.calc.huim.new_edit_vars("inferno_minion_loop", {
+            "setup_cost_limit": {"dtype": str, "display": "Setup Cost Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
+            "amount_limit": {"dtype": str, "display": "Minion Amount Limit", "initial": 32, "options": None, "parsing": self.calc.huim.function_composition(int, self.calc.huim.format_str_to_number)},
+            "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
+            }, lambda results: self.inferno_minion_loop(results))
+        self.calc.huim.new_edit_vars("collection_maxing", {
+            "sort_by": {"dtype": str, "display": "Sort By", "initial": "Fastest Time", "options": ["Fastest Time", "Lowest Setup Cost", "Lowest Total Cost"]},
+            "time_limit": {"dtype": str, "display": "Time Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
+            "setup_cost_limit": {"dtype": str, "display": "Setup Cost Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
+            "amount_limit": {"dtype": str, "display": "Minion Amount Limit", "initial": 32, "options": None, "parsing": self.calc.huim.function_composition(int, self.calc.huim.format_str_to_number)},
+            "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
+            }, lambda results: self.collection_maxing(results))
         self.calc.huim.new_edit_vars("partial_setup_cost", {setup_part_key: {"dtype": bool, "display": setup_part_display, "initial": True, "options": None} for setup_part_key, setup_part_display in {"minion": "Minion", "fuel": "Fuel", "hopper": "Hopper", "upgrade1": "Upgrade 1", "upgrade2": "Upgrade 2", "infusion": "Infusion", "free_will": "Free Will", "chest": "Chest", "beacon": "Beacon", "crystal": "Crystal", "postcard": "Postcard", "potato_accessory": "Potato Accessory","pet_exp_boost": "Pet EXP Boost","expshareitem": "EXP Share Item","toucan_attribute": "Toucan Shards","falcon_attribute": "Falcon Shards"}.items()}, lambda results: self.partial_setup_cost(results))
         self.calc.huim.new_edit_vars("wisp_levelling", {
             "gabagool_tier": {"dtype": str, "display": "Gabagool Tier", "initial": "Crude Gabagool", "options": ["Crude Gabagool", "Fuel Gabagool", "Heavy Gabagool", "Hypergolic Gabagool"]},
@@ -43,7 +54,26 @@ class Calc_add_ons():
             }, self.wisp_levelling)
         self.calc.huim.new_edit_vars("calculator_data_debug", {"data_loc": {"dtype": str, "display": "Data Location", "initial": "COBBLESTONE.prices.npc", "options": None}}, self.calculator_data_debug)
         self.calc.huim.new_edit_vars("calculator_variables_debug", {"var_key": {"dtype": str, "display": "Variable Key", "initial": "minion", "options": None}}, self.calculator_variables_debug)
-        self.calc.huim.new_edit_vars("manual_harvesting", {"magic_find": {"dtype": float, "display": "Magic Find", "initial": 0, "options": None}}, self.manual_harvesting)
+        self.calc.huim.new_edit_vars("manual_harvesting", {"magic_find": {"dtype": str, "display": "Magic Find", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number}}, self.manual_harvesting)
+
+        self.output_order_inputs = {
+            "Upgrades: ": { "": {"fuel", "hopper", "upgrade1", "upgrade2", "chest", "beacon", "crystal", "postcard", "infusion", "free_will"}},
+            "-# ": ["unique_farming_minions", "custom_upgrade_toggle"],
+            "Beacon Info": {"\n> ": ["beacon_fuel", "free_fuel_beacon"]},
+            "Inferno Info": {"\n> ": ["inferno_grade", "inferno_distillate", "inferno_eyedrops", "rising_celsius_override"]},
+            "afk": {"%\n> ": [["afkpet_rarity", "afkpet"]],
+                    " lvl ": {"afkpet_lvl"},
+                    "\n> ": ["enchanted_clock", "special_layout", "potato_accessory"]},
+            "Wisdoms": {"\n> ": ["combat_wisdom", "mining_wisdom", "farming_wisdom", "fishing_wisdom", "foraging_wisdom", "alchemy_wisdom"]},
+            "mayor": None,
+            "Leveling pet: ": {
+                "%": [["levelingpet_rarity", "levelingpet"]],
+                "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
+                "%\n> Exp Share Pets: ": [["expsharepet_rarity", "expsharepet"], ["expsharepetslot2_rarity", "expsharepetslot2"], ["expsharepetslot3_rarity", "expsharepetslot3"]]
+            },
+            "used_pet_prices": None,
+            "": {"": ["sell_loc", "bazaar_update_txt", "bazaar_sell_type", "bazaar_buy_type", "bazaar_taxes", "bazaar_flipper", "sell_form"]},
+        }
 
         self.add_ons_data = {
             "Minion Crafting": {"function": self.craft_material_amount, "auto_run": "post"},
@@ -73,7 +103,7 @@ class Calc_add_ons():
             return
         corrupted_frag_profit = self.calc.itemtype_profit.get()["CORRUPTED_FRAGMENT"]
         total_profit = self.calc.total_profit.get()
-        self.calc.collect_add_on_output("Old Corrupted Frag profit", f"{self.calc.huim.reduced_number(total_profit + 19 * corrupted_frag_profit, 2)}")
+        self.calc.collect_add_on_output("Old Corrupted Frag profit", f"{self.calc.huim.format_number_to_string(total_profit + 19 * corrupted_frag_profit)}")
         return
 
     def old_enchanted_hopper(self):
@@ -83,7 +113,7 @@ class Calc_add_ons():
             self.calc.collect_add_on_output("Old Enchanted Hopper profit", "Setup does not use Enchanted Hoppers")
             return
         profit = self.calc.total_profit.get()
-        self.calc.collect_add_on_output("Old Enchanted Hopper profit", f"{self.calc.huim.reduced_number(profit * (9 / 7), 2)}")
+        self.calc.collect_add_on_output("Old Enchanted Hopper profit", f"{self.calc.huim.format_number_to_string(profit * (9 / 7))}")
         return
 
     def wisp_levelling_inputs(self):
@@ -125,9 +155,9 @@ class Calc_add_ons():
         pet_price_max = self.calc.md.calculator_data[wisp_pet]["pet_prices"][pet_rarity]["max"]
         pet_price_min = self.calc.md.calculator_data[wisp_pet]["pet_prices"][pet_rarity]["min"]
         pet_profit = pets_levelled * (self.calc.apply_ah_tax(pet_price_max, setup_data) - pet_price_min)
-        used_prices = f"{self.calc.huim.reduced_number(pet_price_min)} - {self.calc.huim.reduced_number(pet_price_max)} (Taxed: {self.calc.huim.reduced_number(self.calc.apply_ah_tax(pet_price_max, setup_data))})"
+        used_prices = f"{self.calc.huim.format_number_to_string(pet_price_min, 3)} - {self.calc.huim.format_number_to_string(pet_price_max, 3)} (Taxed: {self.calc.huim.format_number_to_string(self.calc.apply_ah_tax(pet_price_max, setup_data), 3)})"
 
-        self.calc.collect_add_on_output("Wisp Pet Levelling", f"{self.calc.huim.reduced_number(pet_profit)} - {self.calc.huim.reduced_number(total_cost)} = {self.calc.huim.reduced_number(pet_profit - total_cost)}, Used Pet Prices: " + used_prices)
+        self.calc.collect_add_on_output("Wisp Pet Levelling", f"{self.calc.huim.format_number_to_string(pet_profit)} - {self.calc.huim.format_number_to_string(total_cost)} = {self.calc.huim.format_number_to_string(pet_profit - total_cost)}, Used Pet Prices: " + used_prices)
         return
 
     def dragon_source_prices(self):
@@ -204,7 +234,7 @@ class Calc_add_ons():
         per_vertex = self.calc.get_price("INFERNO_VERTEX", setup_data, "sell", "bazaar")
         interval_min = no_rng_profit_average - per_vertex * interval_radius_vertex_amount
         interval_max = no_rng_profit_average + per_vertex * interval_radius_vertex_amount
-        self.calc.collect_add_on_output("Bad Luck Inferno Profit", f"average: {self.calc.huim.reduced_number(no_rng_profit_average, 2)}, 95% of cases: {self.calc.huim.reduced_number(interval_min, 2)} -- {self.calc.huim.reduced_number(interval_max, 2)}, average (no Vertexes): {self.calc.huim.reduced_number(no_rng_profit_average - item_type_profit["INFERNO_VERTEX"], 2)}")
+        self.calc.collect_add_on_output("Bad Luck Inferno Profit", f"average: {self.calc.huim.format_number_to_string(no_rng_profit_average)}, 95% of cases: {self.calc.huim.format_number_to_string(interval_min)} -- {self.calc.huim.format_number_to_string(interval_max)}, average (no Vertexes): {self.calc.huim.format_number_to_string(no_rng_profit_average - item_type_profit["INFERNO_VERTEX"])}")
         return
 
     def setup_repay_time(self):
@@ -276,25 +306,9 @@ class Calc_add_ons():
             return
         setup_data.update(self.calc.decode_id(outputs["calculated_ID"]))
         setup_data.update(outputs)
+        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(setup_data["used_pet_prices"])
         setup_data["bazaar_update_txt"] = self.calc.bazaar_update_txt.get()
-        text_output_order = {
-            "amount": None,
-            "Upgrades: ": { "": {"fuel", "hopper", "upgrade1", "upgrade2", "chest", "beacon", "crystal", "postcard", "infusion", "free_will"}},
-            "Beacon Info": {"\n> ": ["scorched", "B_constant", "B_acquired"]},
-            "Inferno Info": {"\n> ": ["inferno_grade", "inferno_distillate", "inferno_eyedrops", "rising_celsius_override"]},
-            "afk": {"%\n> ": [["afkpet_rarity", "afkpet"]],
-                    " lvl ": {"afkpet_lvl"},
-                    "\n> ": ["enchanted_clock", "special_layout", "potato_accessory"]},
-            "Wisdoms": {"\n> ": ["combat_wisdom", "mining_wisdom", "farming_wisdom", "fishing_wisdom", "foraging_wisdom", "alchemy_wisdom"]},
-            "mayor": None,
-            "Leveling pet: ": {
-                "%": [["levelingpet_rarity", "levelingpet"]],
-                "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
-                "%\n> Exp Share Pets: ": [["expsharepet_rarity", "expsharepet"], ["expsharepetslot2_rarity", "expsharepetslot2"], ["expsharepetslot3_rarity", "expsharepetslot3"]]
-            },
-            "used_pet_prices": None,
-            "": {"": ["sell_loc", "bazaar_update_txt", "bazaar_sell_type", "bazaar_buy_type", "bazaar_taxes", "bazaar_flipper", "sell_form"]},
-        }
+        text_output_order = deepcopy(self.output_order_inputs)
         if auto_crystal:
             text_output_order["Upgrades: "][""].remove("crystal")
         if auto_afkpet:
@@ -312,12 +326,12 @@ class Calc_add_ons():
             if auto_afkpet:
                 output_str += "\nAutomatic AFK Pet: True"
             output_str += "\n"
-        output_str += f"\nMinion: profit, setup cost (limit: {self.calc.huim.reduced_number(cost_filter)})"
+        output_str += f"\nMinion: profit, setup cost (limit: {self.calc.huim.format_number_to_string(cost_filter)})"
         for _ in range(10):
             if len(calculated_setup_profits) == 0:
                 break
             top_minion = max(calculated_setup_profits, key=calculated_setup_profits.get)
-            output_str += "\n" + self.calc.md.calculator_data[top_minion]["display"] + ": " + self.calc.huim.reduced_number(calculated_setup_profits[top_minion]) + ", " + self.calc.huim.reduced_number(calculated_setup_costs[top_minion])
+            output_str += "\n" + self.calc.md.get_display(top_minion) + ": " + self.calc.huim.format_number_to_string(calculated_setup_profits[top_minion]) + ", " + self.calc.huim.format_number_to_string(calculated_setup_costs[top_minion])
             del calculated_setup_profits[top_minion]
         if markdown_output:
             output_str += "\n```"
@@ -368,34 +382,19 @@ class Calc_add_ons():
             return
         setup_data.update(self.calc.decode_id(outputs["calculated_ID"]))
         setup_data.update(outputs)
+        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(setup_data["used_pet_prices"])
         setup_data["bazaar_update_txt"] = self.calc.bazaar_update_txt.get()
-        output_str = self.calc.text_output(calculation_data=setup_data, output_switches={}, output_order={
-                "Upgrades: ": { "": {"fuel", "hopper", "upgrade1", "upgrade2", "chest", "beacon", "crystal", "postcard", "infusion", "free_will"}},
-                "Beacon Info": {"\n> ": ["scorched", "B_constant", "B_acquired"]},
-                "Inferno Info": {"\n> ": ["inferno_grade", "inferno_distillate", "inferno_eyedrops", "rising_celsius_override"]},
-                "afk": {"%\n> ": [["afkpet_rarity", "afkpet"]],
-                        " lvl ": {"afkpet_lvl"},
-                        "\n> ": ["enchanted_clock", "special_layout", "potato_accessory"]},
-                "Wisdoms": {"\n> ": ["combat_wisdom", "mining_wisdom", "farming_wisdom", "fishing_wisdom", "foraging_wisdom", "alchemy_wisdom"]},
-                "mayor": None,
-                "Leveling pet: ": {
-                    "%": [["levelingpet_rarity", "levelingpet"]],
-                    "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
-                    "%\n> Exp Share Pets: ": [["expsharepet_rarity", "expsharepet"], ["expsharepetslot2_rarity", "expsharepetslot2"], ["expsharepetslot3_rarity", "expsharepetslot3"]]
-                },
-                "used_pet_prices": None,
-                "": {"": ["sell_loc", "bazaar_update_txt", "bazaar_sell_type", "bazaar_buy_type", "bazaar_taxes", "bazaar_flipper", "sell_form"]},
-                }, markdown=markdown_output, to_terminal=False)
+        output_str = self.calc.text_output(calculation_data=setup_data, output_switches={}, output_order=self.output_order_inputs, markdown=markdown_output, to_terminal=False)
         if markdown_output:
             output_str += "\n```"
         else:
             output_str += "\n"
-        output_str += f"\nTier, Amount (limit: {self.calc.huim.reduced_number(minion_amount_limit)}): bad luck profit, setup cost (limit: {self.calc.huim.reduced_number(cost_filter)}), true average profit"
+        output_str += f"\nTier, Amount (limit: {self.calc.huim.format_number_to_string(minion_amount_limit)}): bad luck profit, setup cost (limit: {self.calc.huim.format_number_to_string(cost_filter)}), true average profit"
         for _ in range(10):
             if len(calculated_setup_bad_luck_profits) == 0:
                 break
             top_minion = max(calculated_setup_bad_luck_profits, key=calculated_setup_bad_luck_profits.get)
-            output_str += "\n" + top_minion + ": " + self.calc.huim.reduced_number(calculated_setup_bad_luck_profits[top_minion]) + ", " + self.calc.huim.reduced_number(calculated_setup_costs[top_minion]) + ", " + self.calc.huim.reduced_number(calculated_setup_profits[top_minion])
+            output_str += "\n" + top_minion + ": " + self.calc.huim.format_number_to_string(calculated_setup_bad_luck_profits[top_minion]) + ", " + self.calc.huim.format_number_to_string(calculated_setup_costs[top_minion]) + ", " + self.calc.huim.format_number_to_string(calculated_setup_profits[top_minion])
             del calculated_setup_bad_luck_profits[top_minion]
         if markdown_output:
             output_str += "\n```"
@@ -419,7 +418,7 @@ class Calc_add_ons():
         setup_data = self.calc.huim.mass_get(["minion", "miniontier", "amount"])
         materials = self.calc.md.minion_cost_sum(setup_data["minion"], setup_data["miniontier"])
         extra_costs_string = self.calc.extracost.get(True)
-        materials_string = ", ".join([f"{amount * setup_data["amount"]} {self.calc.md.calculator_data[material]["display"]}" for material, amount in materials.items() if material in self.calc.md.calculator_data])
+        materials_string = ", ".join([f"{amount * setup_data["amount"]} {self.calc.md.get_display(material)}" for material, amount in materials.items() if material in self.calc.md.calculator_data])
         if extra_costs_string != "None":
             materials_string += ", " + extra_costs_string
         self.calc.collect_add_on_output("Minion Crafting Materials", materials_string)
@@ -478,7 +477,7 @@ class Calc_add_ons():
             setup_pets[var_key] = { "pet": setup_data[var_key], "rarity": setup_data[var_key + "_rarity"], "pet_xp": { "exp_share": 0.0 }, "levelled_pets": 0.0 }
         input_variables = {}
         for pet_slot, pet_info in setup_pets.items():
-            input_variables[pet_slot + "_starting_pet_xp"] = {"dtype": float, "display": self.calc.md.calculator_data[pet_info["rarity"]]["display"] + " " + self.calc.md.calculator_data[pet_info["pet"]]["display"] + " starting pet xp", "initial": 0, "options": None}
+            input_variables[pet_slot + "_starting_pet_xp"] = {"dtype": float, "display": self.calc.md.get_display(pet_info["rarity"]) + " " + self.calc.md.get_display(pet_info["pet"]) + " starting pet xp", "initial": 0, "options": None}
         if "exact_pet_levelling" in self.calc.huim.edit_vars_requests:
             self.calc.huim.edit_vars_requests["exact_pet_levelling"]["frame"].destroy()
         self.calc.huim.new_edit_vars("exact_pet_levelling", input_variables, lambda results, pet_data=setup_pets: self.exact_pet_levelling(results, pet_data))
@@ -528,7 +527,7 @@ class Calc_add_ons():
                 max_lvl_pet_xp = self.calc.md.calculator_data[pet_info["rarity"]]["max_lvl_pet_xp_amount"]
             pets_levelled = (results[pet_slot + "_starting_pet_xp"] + sum(pet_info["pet_xp"].values())) / max_lvl_pet_xp
             pet_info["levelled_pets"] = pets_levelled
-        output_string = ", ".join([f"{self.calc.huim.reduced_number(pet_info['levelled_pets'], 4)} {self.calc.md.calculator_data[pet_info["rarity"]]["display"]} {self.calc.md.calculator_data[pet_info["pet"]]["display"]}" for pet_info in setup_pets.values()])
+        output_string = ", ".join([f"{self.calc.huim.format_number_to_string(pet_info['levelled_pets'], 4)} {self.calc.md.get_display(pet_info["rarity"])} {self.calc.md.get_display(pet_info["pet"])}" for pet_info in setup_pets.values()])
         self.calc.collect_add_on_output("Exact Pet Levelling", output_string)
         return
 
@@ -587,35 +586,20 @@ class Calc_add_ons():
             return
         setup_data.update(self.calc.decode_id(outputs["calculated_ID"]))
         setup_data.update(outputs)
+        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(setup_data["used_pet_prices"])
         setup_data["bazaar_update_txt"] = self.calc.bazaar_update_txt.get()
-        output_str = self.calc.text_output(calculation_data=setup_data, output_switches={}, output_order={
-                "Upgrades: ": { "": {"fuel", "hopper", "upgrade1", "upgrade2", "chest", "beacon", "crystal", "postcard", "infusion", "free_will"}},
-                "Beacon Info": {"\n> ": ["scorched", "B_constant", "B_acquired"]},
-                "Inferno Info": {"\n> ": ["inferno_grade", "inferno_distillate", "inferno_eyedrops", "rising_celsius_override"]},
-                "afk": {"%\n> ": [["afkpet_rarity", "afkpet"]],
-                        " lvl ": {"afkpet_lvl"},
-                        "\n> ": ["enchanted_clock", "special_layout", "potato_accessory"]},
-                "Wisdoms": {"\n> ": ["combat_wisdom", "mining_wisdom", "farming_wisdom", "fishing_wisdom", "foraging_wisdom", "alchemy_wisdom"]},
-                "mayor": None,
-                "Leveling pet: ": {
-                    "%": [["levelingpet_rarity", "levelingpet"]],
-                    "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
-                    "%\n> Exp Share Pets: ": [["expsharepet_rarity", "expsharepet"], ["expsharepetslot2_rarity", "expsharepetslot2"], ["expsharepetslot3_rarity", "expsharepetslot3"]]
-                },
-                "used_pet_prices": None,
-                "": {"": ["sell_loc", "bazaar_update_txt", "bazaar_sell_type", "bazaar_buy_type", "bazaar_taxes", "bazaar_flipper", "sell_form"]},
-                }, markdown=markdown_output, to_terminal=False)
+        output_str = self.calc.text_output(calculation_data=setup_data, output_switches={}, output_order=self.output_order_inputs, markdown=markdown_output, to_terminal=False)
         if markdown_output:
             output_str += "\n```"
         else:
             output_str += "\n"
-        output_str += f"\nTier, Amount (limit: {self.calc.huim.reduced_number(minion_amount_limit)}): max collection cost, time (limit: {self.calc.huim.reduced_number(time_filter)} {setup_data["empty_time_unit"]}), setup cost (limit: {self.calc.huim.reduced_number(cost_filter)}), profit"
+        output_str += f"\nTier, Amount (limit: {self.calc.huim.format_number_to_string(minion_amount_limit)}): max collection cost, time (limit: {self.calc.huim.format_number_to_string(time_filter)} {setup_data["empty_time_unit"]}), setup cost (limit: {self.calc.huim.format_number_to_string(cost_filter)}), profit"
 
         for _ in range(10):
             if len(ordering_data) == 0:
                 break
             top_minion = min(ordering_data, key=ordering_data.get)
-            output_str += "\n" + top_minion + ": " + self.calc.huim.reduced_number(calculated_collection_max_cost[top_minion]) + ", " + f"{self.calc.huim.reduced_number(calculated_needed_time[top_minion])} {setup_data["empty_time_unit"]}" + ", " + self.calc.huim.reduced_number(calculated_setup_costs[top_minion]) + ", " + self.calc.huim.reduced_number(calculated_setup_profits[top_minion])
+            output_str += "\n" + top_minion + ": " + self.calc.huim.format_number_to_string(calculated_collection_max_cost[top_minion]) + ", " + f"{self.calc.huim.format_number_to_string(calculated_needed_time[top_minion])} {setup_data["empty_time_unit"]}" + ", " + self.calc.huim.format_number_to_string(calculated_setup_costs[top_minion]) + ", " + self.calc.huim.format_number_to_string(calculated_setup_profits[top_minion])
             del ordering_data[top_minion]
         if markdown_output:
             output_str += "\n```"
@@ -642,7 +626,7 @@ class Calc_add_ons():
         if len(used_parts) == 0:
             self.calc.collect_add_on_output("Partial Setup Cost", "No setup parts pass the filter")
             return
-        self.calc.collect_add_on_output("Partial Setup Cost", self.calc.huim.reduced_number(partial_cost) + " for " + ", ".join(used_parts))
+        self.calc.collect_add_on_output("Partial Setup Cost", self.calc.huim.format_number_to_string(partial_cost) + " for " + ", ".join(used_parts))
         return
 
     def calculator_data_debug_inputs(self):

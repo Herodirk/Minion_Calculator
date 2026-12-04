@@ -293,9 +293,9 @@ class Calculator(tk.Tk):
         self.sell_form = HPM.Hvar(self.huim, key="sell_form", vtype="input", dtype=str, display="Sell Form", frame="inputs_player_grid", initial=0, options=self.md.input_options["sell_form"])
         self.calculated_ID = HPM.Hvar(self.huim, key="calculated_ID", vtype="output", dtype=str, display="Setup ID", frame="outputs_setup_grid", initial="", switch_initial=True)
         self.ID_container = HPM.Hvar(self.huim, key="ID_container", vtype="output", dtype=list, display="ID", frame="outputs_setup_grid", widget_width=35, widget_height=1, initial=[], switch_initial=False)
-        self.scaled_time = HPM.Hvar(self.huim, key="scaled_time", vtype="output", dtype=str, display="Scaled Time", frame="outputs_setup_grid", initial="1.0 Days", switch_initial=True)
+        self.scaled_time = HPM.Hvar(self.huim, key="scaled_time", vtype="output", dtype=str, display="Scaled Time", frame="outputs_setup_grid", initial=[1, "Days"], switch_initial=True, formatting_function=lambda L: f"{self.huim.format_number_to_string(L[0])} {L[1]}")
         self.time_seconds = HPM.Hvar(self.huim, key="time_seconds", vtype="storage", dtype=float, display="Time (s)", initial=86400.0)
-        self.empty_time = HPM.Hvar(self.huim, key="empty_time", vtype="output", dtype=str, display="Empty Time", fancy_display="Empty every", frame="outputs_setup_grid", initial="1.0 Days", switch_initial=True)
+        self.empty_time = HPM.Hvar(self.huim, key="empty_time", vtype="output", dtype=str, display="Empty Time", fancy_display="Empty every", frame="outputs_setup_grid", initial=[1, "Days"], switch_initial=True, formatting_function=lambda L: f"{self.huim.format_number_to_string(L[0])} {L[1]}")
         self.actiontime = HPM.Hvar(self.huim, key="actiontime", vtype="output", dtype=float, display="Action time (s)", frame="outputs_setup_grid", initial=0.0, switch_initial=False)
         self.harvests = HPM.Hvar(self.huim, key="harvests", vtype="output", dtype=str, display="Harvests", frame="outputs_setup_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.items = HPM.Hvar(self.huim, key="items", vtype="output", dtype=dict, display="Item amounts", frame="outputs_setup_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for item_id, amount in L.items()])
@@ -305,7 +305,7 @@ class Calculator(tk.Tk):
         self.itemtype_profit = HPM.Hvar(self.huim, key="itemtype_profit", vtype="output", dtype=dict, display="Itemtype profits", fancy_display="Profits per item type", frame="outputs_profit_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for item_id, amount in L.items()])
         self.item_profit = HPM.Hvar(self.huim, key="item_profit", vtype="output", dtype=str, display="Total item profit", frame="outputs_profit_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.xp = HPM.Hvar(self.huim, key="xp", vtype="output", dtype=dict, display="XP amounts", frame="outputs_setup_grid", widget_width=35, widget_height=4, initial={}, switch_initial=False, formatting_function=lambda L: [[skill + ":", self.huim.format_number_to_string(amount)] for skill, amount in L.items()] )
-        self.pets_levelled = HPM.Hvar(self.huim, key="pets_levelled", vtype="output", dtype=dict, display="Pets Levelled", frame="outputs_setup_grid", widget_width=35, widget_height=4, initial={}, switch_initial=False, formatting_function=lambda L: [[f"{self.var_dict[pet_slot + "_rarity"].get(True)} {self.var_dict[pet_slot].get(True)}".replace(" ", "\u00A0") + ":", amount] for pet_slot, amount in L.items()])
+        self.pets_levelled = HPM.Hvar(self.huim, key="pets_levelled", vtype="output", dtype=dict, display="Pets Levelled", frame="outputs_setup_grid", widget_width=35, widget_height=4, initial={}, switch_initial=False, formatting_function=lambda L: [[f"{self.var_dict[pet_slot + "_rarity"].get(True)} {self.var_dict[pet_slot].get(True)}".replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for pet_slot, amount in L.items()])
         self.pet_profit = HPM.Hvar(self.huim, key="pet_profit", vtype="output", dtype=str, display="Pet profit", frame="outputs_profit_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.pet_cost = HPM.Hvar(self.huim, key="pet_cost", vtype="output", dtype=str, display="Pet cost", frame="outputs_profit_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.fuelcost = HPM.Hvar(self.huim, key="fuelcost", vtype="output", dtype=str, display="Fuel cost", frame="outputs_profit_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
@@ -315,7 +315,7 @@ class Calculator(tk.Tk):
         self.bazaar_update_txt = HPM.Hvar(self.huim, key="bazaar_update_txt", vtype="output", dtype=str, display="Bazaar data", frame="outputs_profit_grid", initial="Not Loaded", switch_initial=True)
         self.setupcost = HPM.Hvar(self.huim, key="setupcost", vtype="output", dtype=str, display="Setup cost", frame="outputs_profit_grid", initial=0.0, switch_initial=True, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.setupcost_breakdown = HPM.Hvar(self.huim, key="setupcost_breakdown", vtype="output", dtype=dict, display="Setup part costs", frame="outputs_profit_grid", widget_width=35, widget_height=8, initial={}, switch_initial=False, formatting_function=lambda L: [[self.var_dict[setup_part].get_display(False).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for setup_part, amount in L.items()])
-        self.extracost = HPM.Hvar(self.huim, key="extracost", vtype="output", dtype=str, display="Extra cost", frame="outputs_profit_grid", initial={}, switch_initial=True, formatting_function=lambda L: "None" if len(L) == 0 else ", ".join([f"{self.huim.format_number_to_string(amount)} {material.replace('_', ' ').title()}" for material, amount in L.items()]))
+        self.extracost = HPM.Hvar(self.huim, key="extracost", vtype="output", dtype=str, display="Extra cost", frame="outputs_profit_grid", initial={}, switch_initial=True, formatting_function=lambda L: "None" if len(L) == 0 else ", ".join([f"{self.huim.format_number_to_string(amount)} {self.md.get_display(material)}" for material, amount in L.items()]))
         self.optimal_tier_free_will = HPM.Hvar(self.huim, key="optimal_tier_free_will", vtype="output", dtype=int, display="Free Will Tier", fancy_display="Optimal tier Free Will", frame="outputs_profit_grid", initial=0, switch_initial=True)
         self.available_storage = HPM.Hvar(self.huim, key="available_storage", vtype="output", dtype=int, display="Available Storage", frame="outputs_setup_grid", initial=0, switch_initial=False)
         self.add_ons_output_container = HPM.Hvar(self.huim, key="add_ons_output_container", vtype="output", dtype=dict, display="Add-on Outputs", frame="add_ons_output_grid", widget_width=65, widget_height=20, initial={}, switch_initial=False, formatting_function=lambda L: [[add_on_name.replace(" ", "\u00A0") + ":", output.replace(" ", "\u00A0")] for add_on_name, output in L.items()])
@@ -324,7 +324,7 @@ class Calculator(tk.Tk):
         self.scaled_time_amount = HPM.Hvar(self.huim, key="scaled_time_amount", vtype="input", dtype=str, display="Scaled Time span", initial=1.0, frame="inputs_player_grid", formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.scaled_time_unit = HPM.Hvar(self.huim, key="scaled_time_unit", vtype="input", dtype=str, display="Scaled Time unit", initial="Days", frame="inputs_player_grid", options=self.md.input_options["time_unit"])
         self.rising_celsius_override = HPM.Hvar(self.huim, key="rising_celsius_override", vtype="input", dtype=bool, display="Force Rising Celsius", initial=False, frame="inputs_minion_grid")
-        self.used_pet_prices = HPM.Hvar(self.huim, key="used_pet_prices", vtype="output", dtype=dict, display="Used Pet Prices", initial={}, frame="outputs_profit_grid", widget_width=35, widget_height=4, switch_initial=True, formatting_function=lambda L: [[" ".join([self.md.get_display(pet_part) for pet_part in pet.split(".")]).replace(" ", "\u00A0") + ":", prices.replace(" ", "\u00A0")] for pet, prices in L.items()])
+        self.used_pet_prices = HPM.Hvar(self.huim, key="used_pet_prices", vtype="output", dtype=dict, display="Used Pet Prices", initial={}, frame="outputs_profit_grid", widget_width=35, widget_height=4, switch_initial=True, formatting_function=lambda L: [[" ".join([self.md.get_display(pet_part) for pet_part in pet.split(".")]).replace(" ", "\u00A0") + ":", "Price\u00A0not\u00A0found" if len(prices) == 0 else f"{self.huim.format_number_to_string(prices[0], 3)}\u00A0-\u00A0{self.huim.format_number_to_string(prices[1], 3)}\u00A0(Taxed:\u00A0{self.huim.format_number_to_string(prices[2], 3)})"] for pet, prices in L.items()])
         self.custom_upgrade_toggle = HPM.Hvar(self.huim, key="custom_upgrade_toggle", vtype="storage", dtype=bool, display="Custom Upgrade", initial=False)
 
         self.empty_time_unit.widget[-1].place(in_=self.empty_time_amount.widget[-1], relx=1, x=3, rely=0.5, anchor='w')
@@ -772,14 +772,12 @@ class Calculator(tk.Tk):
                 data = f"{self.var_dict[var_key].get_display(True)}"
             else:
                 return None  # no output if zero-like
-        elif var_key == "special_layout" and "Special Layout" in calculation_data["notes"]:  # special case: special layout description instead of True
-            data = f"{calculation_data["notes"]["Special Layout"]}"
+        elif var_key == "special_layout":  # special case: special layout description instead of True
+            data = self.md.get_data(self.minion.parsing_function(calculation_data["minion"]) + ".notes.Special Layout", "None")
         elif var_key == "custom_upgrade_toggle" and calculation_data[var_key]:
             data = f"Speed boost: {self.md.calculator_data["CUSTOM_UPGRADE"]["speed_boost"]}, Drop multiplier: {self.md.calculator_data["CUSTOM_UPGRADE"]["drop_multiplier"]}, XP multiplier: {self.md.calculator_data["CUSTOM_UPGRADE"]["xp_multiplier"]}"
         elif self.var_dict[var_key].dtype in [dict, list]:
             data = calculation_data[var_key]
-        elif self.var_dict[var_key].dtype in [int, float]:
-            data = self.huim.reduced_number(calculation_data[var_key])
         else:
             data = f"{calculation_data[var_key]}"
 
@@ -791,39 +789,28 @@ class Calculator(tk.Tk):
         return_str = ""
         if display:
             return_str += f"{self.var_dict[var_key].get_display(True)}: "
-        value_formatting_function = lambda x: f"{x}"
+        markdown_formatting_function = lambda x: f"{x}"
         if markdown:
-            value_formatting_function = lambda x: f"`{x}`"
-        if type(data) in [list, dict]:
+            markdown_formatting_function = lambda x: f"`{x}`"
+        if type(data) == list:
             return_str += "\n> "
-            key_formatting_function = lambda x: x
-            if self.var_dict[var_key].has_tag("item_ID_to_display"):
-                key_formatting_function = lambda x: self.md.calculator_data[x]['display']
-            elif var_key == "pets_levelled":
-                key_formatting_function = lambda x: calculation_data[x + "_rarity"] + " " + calculation_data[x]
-            elif var_key == "setupcost_breakdown":
-                key_formatting_function = lambda x: self.var_dict[x].get_display(True)
-            elif var_key == "used_pet_prices":
-                key_formatting_function = lambda x: " ".join([self.md.calculator_data[y]["display"] for y in x.split(".")])
             formatted_list = []
-            for list_key, list_val in data.items():
-                if type(list_val) in [float, int]:
-                    list_val = self.huim.reduced_number(list_val)
-                formatted_list.append(f"{key_formatting_function(list_key)}: {value_formatting_function(list_val)}")
+            for list_key, list_val in data:
+                formatted_list.append(f"{list_key} {markdown_formatting_function(list_val)}")
             return_str += ", ".join(formatted_list)
         elif markdown and var_key == "calculated_ID":
             return_str += f"||{data}||".replace("\\", r"\\")
         else:
-            return_str += value_formatting_function(data)
+            return_str += markdown_formatting_function(data)
         if newline:
             return_str += "\n"
         return return_str
 
     def text_output(self, calculation_data=None, output_switches=None, output_order=None, markdown=True, to_terminal=True):
         if calculation_data is None:
-            self.huim.reduced_number_outputs = True
+            self.huim.shorthand_number_outputs = True
             calculation_data = self.huim.mass_get(self.var_dict.keys(), True, False)
-            self.huim.reduced_number_outputs = self.number_shorthand.get()
+            self.huim.shorthand_number_outputs = self.number_shorthand.get()
         if output_switches is None:
             output_switches = {var_key: self.var_dict[var_key].get_output_switch() for var_key in self.var_dict}
         if output_order is None:
@@ -1288,13 +1275,13 @@ class Calculator(tk.Tk):
             Time between empties in seconds, ratio between empty_time and scaled time.
         """
         empty_time_seconds = self.huim.time_number(setup_data["empty_time_unit"], setup_data["empty_time_amount"], seconds_per_action * actions_per_harvest)
-        empty_time_str = scaled_time_str = f"{self.huim.format_number_to_string(setup_data["empty_time_amount"])} {setup_data["empty_time_unit"]}"
+        empty_time = scaled_time = [setup_data["empty_time_amount"], setup_data["empty_time_unit"]]
         timeratio = 1
         if setup_data["scale_time"]:
             scaled_time_seconds = self.huim.time_number(setup_data["scaled_time_unit"], setup_data["scaled_time_amount"], seconds_per_action * actions_per_harvest)
-            scaled_time_str = f"{self.huim.format_number_to_string(setup_data["scaled_time_amount"])} {setup_data["scaled_time_unit"]}"
+            scaled_time = [setup_data["scaled_time_amount"], setup_data["scaled_time_unit"]]
             timeratio = scaled_time_seconds / empty_time_seconds
-        return empty_time_seconds, timeratio, empty_time_str, scaled_time_str
+        return empty_time_seconds, timeratio, empty_time, scaled_time
 
     def get_harvests_per_time(self, empty_time_seconds, actions_per_harvest, seconds_per_action, afk_toggle, drop_multiplier, setup_data):
         """
@@ -1875,21 +1862,18 @@ class Calculator(tk.Tk):
         super_scrubber_price = self.get_price("SUPER_SCRUBBER", setup_data, "buy", "custom", True)
         for pet_slot, pet_info in setup_pets.items():
             combined_pet_id = pet_info['rarity'] + "." + pet_info["pet"]
+            if combined_pet_id not in used_pet_prices:
+                used_pet_prices[combined_pet_id] = []
             pet_prices_data = self.md.calculator_data[pet_info["pet"]]["pet_prices"]
             if pet_info['rarity'] not in pet_prices_data:
-                if combined_pet_id not in used_pet_prices:
-                    used_pet_prices[combined_pet_id] = f"Price not found"
                 continue
             pet_price_max = pet_prices_data[pet_info["rarity"]]["max"]
             pet_price_min = pet_prices_data[pet_info["rarity"]]["min"]
             if pet_info["rarity"] != "CUSTOM_RARITY" and (pet_price_min == 0 or pet_price_max == 0):
-                if combined_pet_id not in used_pet_prices:
-                    used_pet_prices[combined_pet_id] = f"Price not found"
                 continue
             pet_profit += pet_info["levelled_pets"] * self.apply_ah_tax(pet_price_max, setup_data)
             pet_cost += pet_info["levelled_pets"] * pet_price_min
-            if combined_pet_id not in used_pet_prices:
-                used_pet_prices[combined_pet_id] = f"{self.huim.reduced_number(pet_price_min)} - {self.huim.reduced_number(pet_price_max)} (Taxed: {self.huim.reduced_number(self.apply_ah_tax(pet_price_max, setup_data))})"
+            used_pet_prices[combined_pet_id] = [pet_price_min, pet_price_max, self.apply_ah_tax(pet_price_max, setup_data)]
             if self.md.has_data_tag(pet_info["pet"], "dragon_egg_pet"):
                 continue
             if pet_slot == "levelingpet" and (main_pet_item := setup_data["pet_exp_boost"]) != "NONE":
@@ -2129,7 +2113,7 @@ class Calculator(tk.Tk):
         seconds_per_action = self.get_seconds_per_action(minion_type, minion_tier, minion_fuel, speed_boost, setup_data)
 
         # time calculations
-        empty_time_seconds, timeratio, empty_time_str, scaled_time_str = self.get_time_constants(seconds_per_action, actions_per_harvest, setup_data)
+        empty_time_seconds, timeratio, empty_time, scaled_time = self.get_time_constants(seconds_per_action, actions_per_harvest, setup_data)
         
         # harvests per time
         harvests_per_time, drop_multiplier = self.get_harvests_per_time(empty_time_seconds, actions_per_harvest, seconds_per_action, afk_toggle, drop_multiplier, setup_data)
@@ -2212,8 +2196,8 @@ class Calculator(tk.Tk):
             "setupcost_breakdown": cost_per_part,
             "filltime": fill_time,
             "used_storage": used_storage,
-            "empty_time": empty_time_str,
-            "scaled_time": scaled_time_str,
+            "empty_time": empty_time,
+            "scaled_time": scaled_time,
             "actiontime": seconds_per_action,
             "notes": setup_notes,
             "used_pet_prices": used_pet_prices,
@@ -2467,7 +2451,7 @@ class Calculator(tk.Tk):
         if new_settings["pet_API_cooldown"] < 60:
             self.pet_API_cooldown.set(60)
             self.huim.logger.warning("Pet API Cooldown may not be lower than 60 seconds")
-        self.huim.reduced_number_outputs = new_settings["number_shorthand"]
+        self.huim.shorthand_number_outputs = new_settings["number_shorthand"]
         return
 
     def save_calculator_data(self):

@@ -124,8 +124,8 @@ class H_UI_M():
         self.main.var_dict = {}
         self.reduced_amounts = {0: "", 1: "k", 2: "M", 3: "B", 4: "T", 5: "Q"}
         self.expanded_amounts = {"": 0, "k": 1, "M": 2, "B": 3, "T": 4, "Q": 5, "K": 1, "m": 2, "b": 3, "t": 4, "q": 5}
-        self.reduced_number_outputs = shorthand_number_outputs
-        self.regex_reduced_number = r"[0-9]*\.?[0-9]+[k,M,B,T,Q,K,m,b,t,q]?"
+        self.shorthand_number_outputs = shorthand_number_outputs
+        self.regex_shorthand_number = r"[0-9]*\.?[0-9]+[k,M,B,T,Q,K,m,b,t,q]?"
         self.active_edit_vars = None
         self.edit_vars_requests = {}
 
@@ -749,7 +749,7 @@ class H_UI_M():
 
     ### Data editing
 
-    def reduced_number(self, number, decimal=2):
+    def format_number_to_string(self, number, decimal=2, override_toggle=None):
         """
         Rounds a number to the inputted amount of decimal places and adds a letter to large numbers like M for million.
 
@@ -766,32 +766,29 @@ class H_UI_M():
             Rounded number with a size indicator letter if needed.
 
         """
-        if number == math.inf:
-            return "Infinite"
-        if number == 0.0:
-            return str(0)
-        elif np.abs(number) < 1:
-            return str(np.round(number, decimal - 1 + int(np.abs(np.floor(np.log10(np.abs(number)))))))
-        highest_reduction = min(int(np.floor(np.log10(np.abs(number))) / 3), len(self.reduced_amounts) - 1)
-        reduced = np.round((number / (10 ** (3 * highest_reduction))), decimal)
-        if int(reduced) == reduced:
-            reduced = int(reduced)
-        output_string = f'{reduced}{self.reduced_amounts[highest_reduction]}'
-        return output_string
-
-    def format_number_to_string(self, number):
-        if self.reduced_number_outputs:
-            return self.reduced_number(number)
+        if (self.shorthand_number_outputs and override_toggle is not False) or override_toggle is True:
+            if number == math.inf:
+                return "Infinite"
+            if number == 0.0:
+                return str(0)
+            elif np.abs(number) < 1:
+                return str(np.round(number, decimal - 1 + int(np.abs(np.floor(np.log10(np.abs(number)))))))
+            highest_reduction = min(int(np.floor(np.log10(np.abs(number))) / 3), len(self.reduced_amounts) - 1)
+            reduced = np.round((number / (10 ** (3 * highest_reduction))), decimal)
+            if int(reduced) == reduced:
+                reduced = int(reduced)
+            output_string = f'{reduced}{self.reduced_amounts[highest_reduction]}'
+            return output_string
         else:
             if int(number) == number:
                 number = int(number)
             return str(number)
 
-    def format_str_to_number(self, number):
+    def format_str_to_number(self, number, fallback="0"):
         try:
-            isolated_number = re.search(self.regex_reduced_number, number).group()
+            isolated_number = re.search(self.regex_shorthand_number, number).group()
         except:
-            isolated_number = "0"
+            isolated_number = fallback
             self.logger.error("failed to parse number: " + number + ", " + str(type(number)))
         scale_letter = isolated_number[-1]
         numerical_part = isolated_number[:-1]
@@ -1091,10 +1088,8 @@ class H_UI_M():
             if edit_key in dict_to_edit:
                 del dict_to_edit[edit_key]
         else:
-            try:
-                edit_val = float(edit_val)
-            except ValueError:
-                pass
+            if (try_format := self.format_str_to_number(edit_val, None)) is not None:
+                edit_val = try_format
             dict_to_edit[edit_key] = edit_val
         self.edit_vars_requests[request_id]["variables"][edit_dict_key]["listbox"].set([f'{key}: {val}' for key, val in dict_to_edit.items()])
         return
