@@ -23,6 +23,8 @@ class Calc_add_ons():
     def __init__(self, calculator):
         self.calc = calculator
 
+        collections_list = {self.calc.md.get_display(item_data["collection"]): item_data["collection"] for item_data in self.calc.md.calculator_data.values() if "collection" in item_data}
+
         self.calc.huim.new_edit_vars("basic_minion_loop", {
             "setup_cost_limit": {"dtype": str, "display": "Setup Cost Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
             "auto_crystal": {"dtype": bool, "display": "Automatic Crystal", "initial": True, "options": None},
@@ -35,8 +37,11 @@ class Calc_add_ons():
             "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
             }, lambda results: self.inferno_minion_loop(results))
         self.calc.huim.new_edit_vars("collection_maxing", {
+            "collection": {"dtype": str, "display": "Collection", "initial": "Cobblestone", "options": list(collections_list.keys()), "parsing": lambda col: collections_list[col]},
+            "collection_amount": {"dtype": str, "display": "Collection Amount", "initial": "max", "options": None, "parsing": lambda text: "max" if text.lower() == "max" else self.calc.huim.format_str_to_number(text)},
             "sort_by": {"dtype": str, "display": "Sort By", "initial": "Fastest Time", "options": ["Fastest Time", "Lowest Setup Cost", "Lowest Total Cost"]},
             "time_limit": {"dtype": str, "display": "Time Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
+            "time_limit_unit": {"dtype": str, "display": "Time Limit Unit", "initial": "Days", "options": self.calc.md.input_options["time_unit"]},
             "setup_cost_limit": {"dtype": str, "display": "Setup Cost Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
             "amount_limit": {"dtype": str, "display": "Minion Amount Limit", "initial": 32, "options": None, "parsing": self.calc.huim.function_composition(int, self.calc.huim.format_str_to_number)},
             "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
@@ -86,7 +91,7 @@ class Calc_add_ons():
             "Inferno Minion Loop": {"function": self.inferno_minion_loop_inputs, "auto_run": "post"},
             "Exact Pet Levelling": {"function": self.exact_pet_levelling_inputs, "auto_run": "post"},
             # "Wisp Pet Levelling": {"function": self.wisp_levelling_inputs, "auto_run": "post"},
-            "Chili Pepper Collection": {"function": self.collection_maxing_inputs, "auto_run": "post"},
+            "Collection Maxing": {"function": self.collection_maxing_inputs, "auto_run": "post"},
             "Manual Harvesting": {"function": self.manual_harvesting_inputs, "auto_run": "post"},
             # "Old Corrupted Frags": {"function": self.old_corrupted_frags, "auto_run": "post"},
             # "Old Enchanted Hopper": {"function": self.old_enchanted_hopper, "auto_run": "post"},
@@ -283,7 +288,7 @@ class Calc_add_ons():
             if "CORRUPT_SOIL" in upgrades and not self.calc.md.has_data_tag(loop_minion, "mob_minion"):
                 continue
             setup_data["minion"] = loop_minion
-            setup_data["miniontier"] = int(list(self.calc.md.calculator_data[setup_data["minion"]]["speed"].keys())[-1])
+            setup_data["miniontier"] = self.calc.md.max_tier_minion(setup_data["minion"])
             if super_compactor:
                 if loop_minion in loop_minion_smelting:
                     setup_data["upgrade1"] = "DWARVEN_COMPACTOR"
@@ -536,7 +541,8 @@ class Calc_add_ons():
         return
 
     def collection_maxing(self, results):
-        display_name = "Chili Pepper Collection"
+        collection = results["collection"]
+        display_name = f"{self.calc.md.get_display(collection)} Collection Maxing"
         setup_data = self.calc.huim.mass_get(self.calc.md.id_order, from_ui=True)
         calculated_setup_profits = {}
         calculated_setup_costs = {}
@@ -545,6 +551,10 @@ class Calc_add_ons():
 
         ordering = results["sort_by"]
         ordering_data = {"Fastest Time": calculated_needed_time, "Lowest Setup Cost": calculated_setup_costs, "Lowest Total Cost": calculated_collection_max_cost}[ordering]
+
+        collection_amount = results["collection_amount"]
+        if collection_amount == "max":
+            collection_amount = self.calc.md.get_data(collection + ".max_collection")
         
         cost_filter = results["setup_cost_limit"]
         time_filter = results["time_limit"]
@@ -557,15 +567,16 @@ class Calc_add_ons():
             self.calc.collect_add_on_output(display_name, "Positive minion amount limit is required")
             return
         markdown_output = results["markdown_output"]
-        setup_data["minion"] = "INFERNO_MINION"
-        setup_data["fuel"] = "INFERNO_FUEL"
-        setup_data["inferno_grade"] = "HYPERGOLIC_GABAGOOL"
-        setup_data["chest"] = "XXLARGE_ENCHANTED_CHEST"
-        setup_data["rising_celsius_override"] = True
-        setup_data["sell_form"] = 1
         setup_data["scale_time"] = False
+        setup_data["empty_time_unit"] = results["time_limit_unit"]
+
+        # check run
+        outputs = self.calc.calculate(setup_data=setup_data, return_outputs=True)
+        if collection not in outputs["collections"]:
+            self.calc.collect_add_on_output(display_name, f"This setup does not make {self.calc.md.get_display(collection)} Collection")
+            return
         
-        loop_tiers = range(1, 12)
+        loop_tiers = range(1, 1 + self.calc.md.max_tier_minion(setup_data["minion"]))
         loop_amounts = range(1, minion_amount_limit + 1)
         for loop_tier in loop_tiers:
             setup_data["miniontier"] = loop_tier
@@ -573,7 +584,7 @@ class Calc_add_ons():
                 setup_data["amount"] = loop_amount
                 outputs = self.calc.calculate(setup_data=setup_data, return_outputs=True)
                 cost = outputs["setupcost"]
-                needed_time_scaling = 10000 / outputs["items"]["CHILI_PEPPER"]
+                needed_time_scaling = collection_amount / outputs["collections"][collection]
                 needed_time = setup_data["empty_time_amount"] * needed_time_scaling
                 if cost < cost_filter and needed_time < time_filter:
                     calculated_setup_costs[f"{loop_tier}, {loop_amount}"] = cost
@@ -588,7 +599,11 @@ class Calc_add_ons():
         setup_data.update(outputs)
         setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(setup_data["used_pet_prices"])
         setup_data["bazaar_update_txt"] = self.calc.bazaar_update_txt.get()
-        output_str = self.calc.text_output(calculation_data=setup_data, output_switches={}, output_order=self.output_order_inputs, markdown=markdown_output, to_terminal=False)
+        if markdown_output:
+            output_str = f"\n### {display_name} (Goal: `{self.calc.huim.format_number_to_string(collection_amount)}`)\nMinion: `{self.calc.md.get_display(setup_data["minion"])}`"
+        else:
+            output_str = f"\n{display_name} (Goal: {self.calc.huim.format_number_to_string(collection_amount)})\nMinion: {self.calc.md.get_display(setup_data["minion"])}"
+        output_str += self.calc.text_output(calculation_data=setup_data, output_switches={}, output_order=self.output_order_inputs, markdown=markdown_output, to_terminal=False)
         if markdown_output:
             output_str += "\n```"
         else:
@@ -601,9 +616,10 @@ class Calc_add_ons():
             top_minion = min(ordering_data, key=ordering_data.get)
             output_str += "\n" + top_minion + ": " + self.calc.huim.format_number_to_string(calculated_collection_max_cost[top_minion]) + ", " + f"{self.calc.huim.format_number_to_string(calculated_needed_time[top_minion])} {setup_data["empty_time_unit"]}" + ", " + self.calc.huim.format_number_to_string(calculated_setup_costs[top_minion]) + ", " + self.calc.huim.format_number_to_string(calculated_setup_profits[top_minion])
             del ordering_data[top_minion]
+        output_str += "\n"
         if markdown_output:
-            output_str += "\n```"
-        output_str += f"\nOrdered by: {ordering}"
+            output_str += "```"
+        output_str += f"Ordered by: {ordering}"
         if self.calc.output_to_clipboard.get():
             self.calc.clipboard_clear()
             self.calc.clipboard_append(output_str)
@@ -635,7 +651,7 @@ class Calc_add_ons():
         return
 
     def calculator_data_debug(self, results):
-        self.calc.collect_add_on_output("Calculator Data", self.calc.md.get_data(results["data_loc"]))
+        self.calc.collect_add_on_output("Calculator Data", str(self.calc.md.get_data(results["data_loc"])))
         return
 
     def calculator_variables_debug_inputs(self):
@@ -644,7 +660,7 @@ class Calc_add_ons():
         return
 
     def calculator_variables_debug(self, results):
-        self.calc.collect_add_on_output("Calculator Variable", self.calc.var_dict[results["var_key"]].get())
+        self.calc.collect_add_on_output("Calculator Variable", f"{self.calc.var_dict[results["var_key"]].get()} ({type(self.calc.var_dict[results["var_key"]].get())}), Formatted: {self.calc.var_dict[results["var_key"]].get(True)} ({type(self.calc.var_dict[results["var_key"]].get(True))})")
         return
 
     def manual_harvesting_inputs(self):
@@ -719,6 +735,8 @@ class Calc_add_ons():
         self.calc.huim.deepmultiply(drops_list, minion_amount)
 
         sell_location, hopper_multiplier = self.calc.get_sell_location(setup_data)
+        # Collection
+        collections = self.calc.get_collections(drops_list)
         # Coins
         item_profit, per_item_profit, per_item_sell_location = self.calc.get_item_profit(sell_location, hopper_multiplier, drops_list, setup_data)
         # XP
@@ -753,6 +771,7 @@ class Calc_add_ons():
             "harvests": minion_amount * harvests_per_time,
             "itemtype_profit": per_item_profit,
             "items": drops_list,
+            "collections": collections,
             "item_profit": item_profit,
             "xp": skill_xp,
             "fuelcost": fuel_cost,

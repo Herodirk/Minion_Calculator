@@ -36,25 +36,9 @@ class H_data_M():
     def __init__(self, huim, calculator_version, initial_data_version):
         self.huim = huim
 
-        self.inferno_fuel_data = {
-            'grades': { 'HYPERGOLIC_GABAGOOL': 20, 'HEAVY_GABAGOOL': 15, 'FUEL_GABAGOOL': 10 },
-            'distilates': {
-                'MAGMA_CREAM_DISTILLATE': ["MAGMA_CREAM", 2],
-                'BLAZE_ROD_DISTILLATE': ["BLAZE_ROD", 1],
-                'NETHER_STALK_DISTILLATE': ["NETHER_STALK", 5],
-                'GLOWSTONE_DUST_DISTILLATE': ["GLOWSTONE_DUST", 2.5],
-                'CRUDE_GABAGOOL_DISTILLATE': ["CRUDE_GABAGOOL", 1]
-            },
-            'drops': {
-                'CHILI_PEPPER': 1 / 136,
-                'INFERNO_VERTEX': 1 / 5950,
-                'INFERNO_APEX': 1 / 1309091,
-                'REAPER_PEPPER': 1 / 458182,
-                'GABAGOOL_THE_FISH': 1 / 3927273
-            }
-        }
-
         self.standard_storage = { 1: 1, 2: 3, 3: 3, 4: 6, 5: 6, 6: 9, 7: 9, 8: 12, 9: 12, 10: 15, 11: 15, 12: 15 }
+
+        self.standard_collection_amounts = {0: 1, 1: 160, 2: 25600}
 
         self.instance_data_file = pathlib.Path("calculator_instance_data.json")
 
@@ -71,6 +55,7 @@ class H_data_M():
             "CUSTOM.compacting.block.per": 8,
             "CUSTOM.compacting.compact.amount": 1,
             "CUSTOM.compacting.compact.per": 160,
+            "CUSTOM.max_collection": 10000,
             "CUSTOM_BLOCK.prices.npc": 4,
             "CUSTOM_BLOCK.xp.alchemy": 0,
             "CUSTOM_BLOCK.xp.combat": 4,
@@ -153,6 +138,7 @@ class H_data_M():
                     "CUSTOM.compacting.block.amount": {"dtype": str, "display": "Custom Block amount from craft", "options": None, "parsing": self.huim.format_str_to_number},
                     "CUSTOM.compacting.compact.per": {"dtype": str, "display": "Base Custom per Enchanted Custom craft", "options": None, "parsing": self.huim.format_str_to_number},
                     "CUSTOM.compacting.compact.amount": {"dtype": str, "display": "Enchanted Custom amount from craft", "options": None, "parsing": self.huim.format_str_to_number},
+                    "CUSTOM.max_collection": {"dtype": str, "display": "Max Custom Collection", "options": None, "parsing": self.huim.format_str_to_number},
                 },
                 "Custom Block": {
                     "CUSTOM_BLOCK.prices.npc": {"dtype": str, "display": "Custom Block NPC price", "options": None, "parsing": self.huim.format_str_to_number},
@@ -309,19 +295,28 @@ class H_data_M():
 
         """
         raw_item_data = self.huim.call_API(r"https://api.hypixel.net/resources/skyblock/items", "Hypixel Item API")
+        raw_collection_data = self.huim.call_API(r"https://api.hypixel.net/resources/skyblock/collections", "Hypixel Collection API")
         if "success" not in raw_item_data or raw_item_data["success"] is False:
             self.huim.logger.error("Hypixel Item API call was unsuccessful")
             return
         dict_item_data = {}
         for item_data in raw_item_data["items"]:
             dict_item_data[item_data["id"]] = item_data
+        dict_collection_data = {}
+        for section_data in raw_collection_data["collections"].values():
+            for collection_key, collection_data in section_data["items"].items():
+                dict_collection_data[collection_key] = collection_data
         for item_id in self.calculator_data.keys():
+            if item_id in dict_collection_data:
+                self.set_data(item_id + ".max_collection", dict_collection_data[item_id]["tiers"][dict_collection_data[item_id]["maxTiers"] - 1]["amountRequired"])
             if item_id not in dict_item_data:
                 continue
             if "npc_sell_price" in dict_item_data[item_id]:
                 self.set_data(item_id + ".prices.npc", dict_item_data[item_id]["npc_sell_price"])
             else:
                 self.set_data(item_id + ".prices.npc", 0)
+            if not self.check_data(item_id + ".display") and "name" in dict_item_data[item_id]:
+                self.set_data(item_id + ".display", dict_item_data[item_id]["name"])
             if "experience" not in dict_item_data[item_id]:
                 continue
             for skill, xp_data in dict_item_data[item_id]["experience"].items():
@@ -456,6 +451,9 @@ class H_data_M():
                 outputs["afkpet_lvl"] = afkpet_level
             outputs[modifier_key] = result
         return outputs
+
+    def max_tier_minion(self, minion_id):
+        return int(list(self.calculator_data[minion_id]["speed"].keys())[-1])
 
 
 """

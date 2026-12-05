@@ -290,7 +290,7 @@ class Calculator(tk.Tk):
         self.bazaar_buy_type = HPM.Hvar(self.huim, key="bazaar_buy_type", vtype="input", dtype=str, display="Bazaar buy type", frame="inputs_player_grid", initial="sellPrice", options=self.md.input_options["bazaar_buy_type"])
         self.bazaar_taxes = HPM.Hvar(self.huim, key="bazaar_taxes", vtype="input", dtype=bool, display="Taxes", frame="inputs_player_grid", initial=True, command=self.huim.create_switch_call("bazaar_tax", controlvar="bazaar_taxes"))
         self.bazaar_flipper = HPM.Hvar(self.huim, key="bazaar_flipper", vtype="input", dtype=int, display="Bazaar Flipper", frame="inputs_player_grid", initial=1, options=self.md.input_options["bazaar_flipper"])
-        self.sell_form = HPM.Hvar(self.huim, key="sell_form", vtype="input", dtype=str, display="Sell Form", frame="inputs_player_grid", initial=0, options=self.md.input_options["sell_form"])
+        self.sell_form = HPM.Hvar(self.huim, key="sell_form", vtype="input", dtype=str, display="Sell Form", frame="inputs_player_grid", initial=1, options=self.md.input_options["sell_form"])
         self.calculated_ID = HPM.Hvar(self.huim, key="calculated_ID", vtype="output", dtype=str, display="Setup ID", frame="outputs_setup_grid", initial="", switch_initial=True)
         self.ID_container = HPM.Hvar(self.huim, key="ID_container", vtype="output", dtype=list, display="ID", frame="outputs_setup_grid", widget_width=35, widget_height=1, initial=[], switch_initial=False)
         self.scaled_time = HPM.Hvar(self.huim, key="scaled_time", vtype="output", dtype=str, display="Scaled Time", frame="outputs_setup_grid", initial=[1, "Days"], switch_initial=True, formatting_function=lambda L: f"{self.huim.format_number_to_string(L[0])} {L[1]}")
@@ -299,12 +299,13 @@ class Calculator(tk.Tk):
         self.actiontime = HPM.Hvar(self.huim, key="actiontime", vtype="output", dtype=float, display="Action time (s)", frame="outputs_setup_grid", initial=0.0, switch_initial=False)
         self.harvests = HPM.Hvar(self.huim, key="harvests", vtype="output", dtype=str, display="Harvests", frame="outputs_setup_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.items = HPM.Hvar(self.huim, key="items", vtype="output", dtype=dict, display="Item amounts", frame="outputs_setup_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for item_id, amount in L.items()])
+        self.collections = HPM.Hvar(self.huim, key="collections", vtype="output", dtype=dict, display="Collection amounts", frame="outputs_setup_grid", widget_width=35, widget_height=5, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(collection_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for collection_id, amount in L.items()])
         self.item_sell_loc = HPM.Hvar(self.huim, key="item_sell_loc", vtype="output", dtype=dict, display="Sell locations", frame="outputs_profit_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", sell_loc] for item_id, sell_loc in L.items()])
         self.filltime = HPM.Hvar(self.huim, key="filltime", vtype="output", dtype=float, display="Fill time", frame="outputs_setup_grid", initial=0.0, switch_initial=False)
         self.used_storage = HPM.Hvar(self.huim, key="used_storage", vtype="output", dtype=int, display="Used Storage", frame="outputs_setup_grid", initial=0, switch_initial=False)
         self.itemtype_profit = HPM.Hvar(self.huim, key="itemtype_profit", vtype="output", dtype=dict, display="Itemtype profits", fancy_display="Profits per item type", frame="outputs_profit_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for item_id, amount in L.items()])
         self.item_profit = HPM.Hvar(self.huim, key="item_profit", vtype="output", dtype=str, display="Total item profit", frame="outputs_profit_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
-        self.xp = HPM.Hvar(self.huim, key="xp", vtype="output", dtype=dict, display="XP amounts", frame="outputs_setup_grid", widget_width=35, widget_height=4, initial={}, switch_initial=False, formatting_function=lambda L: [[skill + ":", self.huim.format_number_to_string(amount)] for skill, amount in L.items()] )
+        self.xp = HPM.Hvar(self.huim, key="xp", vtype="output", dtype=dict, display="XP amounts", frame="outputs_setup_grid", widget_width=35, widget_height=3, initial={}, switch_initial=False, formatting_function=lambda L: [[skill + ":", self.huim.format_number_to_string(amount)] for skill, amount in L.items()] )
         self.pets_levelled = HPM.Hvar(self.huim, key="pets_levelled", vtype="output", dtype=dict, display="Pets Levelled", frame="outputs_setup_grid", widget_width=35, widget_height=4, initial={}, switch_initial=False, formatting_function=lambda L: [[f"{self.var_dict[pet_slot + "_rarity"].get(True)} {self.var_dict[pet_slot].get(True)}".replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for pet_slot, amount in L.items()])
         self.pet_profit = HPM.Hvar(self.huim, key="pet_profit", vtype="output", dtype=str, display="Pet profit", frame="outputs_profit_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.pet_cost = HPM.Hvar(self.huim, key="pet_cost", vtype="output", dtype=str, display="Pet cost", frame="outputs_profit_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
@@ -468,6 +469,7 @@ class Calculator(tk.Tk):
                 "harvests": None,
                 "items": None,
                 "used_storage": None,
+                "collections": None,
                 "xp": None,
                 "pets_levelled": None,
             },
@@ -623,6 +625,7 @@ class Calculator(tk.Tk):
             "harvests": None,
             "used_storage": None,
             "items": None,
+            "collections": None,
             "item_sell_loc": None,
             "item_profit": None,
             "itemtype_profit": None,
@@ -666,8 +669,8 @@ class Calculator(tk.Tk):
         """
         if multi_ID == "minion":
             minion = self.minion.parsing_function(self.minion.get_ui(True))
-            if type(control) == str or str(self.miniontier.get_ui(True)) not in self.md.calculator_data[minion]["speed"].keys():
-                self.miniontier.set_ui(list(self.md.calculator_data[minion]["speed"].keys())[-1])
+            if type(control) == str or not self.md.check_data(f"{minion}.speed.{self.miniontier.get_ui(True)}"):
+                self.miniontier.set_ui(self.md.max_tier_minion(minion))
             if type(control) == str:
                 self.huim.toggle_switch("potato_accessory_switch", control + str(self.afk.get_ui(True)))
                 self.huim.toggle_switch("rising_celsius", control)
@@ -1247,7 +1250,7 @@ class Calculator(tk.Tk):
         base_speed = self.md.calculator_data[minion]["speed"][str(minion_tier)]
         seconds_per_action = base_speed / (1 + speed_boost / 100)
         if minion_fuel_id == "INFERNO_FUEL":
-            seconds_per_action /= 1 + self.md.inferno_fuel_data["grades"][setup_data["inferno_grade"]]
+            seconds_per_action /= 1 + self.md.get_data("INFERNO_FUEL.data.grades." + setup_data["inferno_grade"])
         self.huim.logger.debug(f"Base action time: {base_speed}")
         self.huim.logger.debug(f"Unrounded action time: {seconds_per_action}")
         seconds_per_action = int(seconds_per_action * 20) / 20
@@ -1496,8 +1499,9 @@ class Calculator(tk.Tk):
             return
         # distilate drops
         distilate = setup_data["inferno_distillate"]
-        distilate_item = self.md.inferno_fuel_data["distilates"][distilate][0]
-        amount_per = self.md.inferno_fuel_data["distilates"][distilate][1]
+        distilate_data = self.md.get_data("INFERNO_FUEL.data.distilates." + distilate)
+        distilate_item = distilate_data[0]
+        amount_per = distilate_data[1]
         distillate_harvests = (harvests_per_time * 4) / 5
         if afk_toggle:
             self.get_base_drops(drops_list, upgrade_effects, minion, - distillate_harvests, drop_multiplier)
@@ -1510,7 +1514,7 @@ class Calculator(tk.Tk):
             multiplier = 1
             if setup_data["inferno_eyedrops"] is True:  # Capsaicin Eyedrops
                 multiplier = 1.3
-            for item, chance in self.md.inferno_fuel_data["drops"].items():
+            for item, chance in self.md.get_data("INFERNO_FUEL.data.drops").items():
                 if item == "INFERNO_APEX" and minion_tier >= 10:  # Apex Minion perk
                     chance *= 2
                 self.add_drops(item, multiplier * chance * harvests_per_time, drops_list)
@@ -1639,6 +1643,16 @@ class Calculator(tk.Tk):
         elif minion_sell_loc == "Hopper":
             hopper_multiplier = self.md.calculator_data[setup_data["hopper"]]["hopper_selling_rate"]
         return sellto, hopper_multiplier
+
+    def get_collections(self, drops_list):
+        collections = {}
+        for item_id, amount in drops_list.items():
+            if self.md.check_data(item_id + ".collection"):
+                collection = self.md.get_data(item_id + ".collection")
+                if collection not in collections:
+                    collections[collection] = 0
+                collections[collection] += amount * self.md.get_data(item_id + ".collection_amount", self.md.standard_collection_amounts[self.md.get_data(item_id + ".compact_tier", 0)])
+        return collections
     
     def get_item_profit(self, sell_location, hopper_multiplier, drops_list, setup_data):
         """
@@ -1864,11 +1878,8 @@ class Calculator(tk.Tk):
             combined_pet_id = pet_info['rarity'] + "." + pet_info["pet"]
             if combined_pet_id not in used_pet_prices:
                 used_pet_prices[combined_pet_id] = []
-            pet_prices_data = self.md.calculator_data[pet_info["pet"]]["pet_prices"]
-            if pet_info['rarity'] not in pet_prices_data:
-                continue
-            pet_price_max = pet_prices_data[pet_info["rarity"]]["max"]
-            pet_price_min = pet_prices_data[pet_info["rarity"]]["min"]
+            pet_price_max = self.md.get_data(f"{pet_info["pet"]}.pet_prices.{pet_info["rarity"]}.max", 0)
+            pet_price_min = self.md.get_data(f"{pet_info["pet"]}.pet_prices.{pet_info["rarity"]}.min", 0)
             if pet_info["rarity"] != "CUSTOM_RARITY" and (pet_price_min == 0 or pet_price_max == 0):
                 continue
             pet_profit += pet_info["levelled_pets"] * self.apply_ah_tax(pet_price_max, setup_data)
@@ -2140,6 +2151,8 @@ class Calculator(tk.Tk):
         self.huim.deepmultiply(drops_list, minion_amount)
 
         sell_location, hopper_multiplier = self.get_sell_location(setup_data)
+        # Collection
+        collections = self.get_collections(drops_list)
         # Coins
         item_profit, per_item_profit, per_item_sell_location = self.get_item_profit(sell_location, hopper_multiplier, drops_list, setup_data)
         # XP
@@ -2175,6 +2188,7 @@ class Calculator(tk.Tk):
             "harvests": minion_amount * harvests_per_time,
             "itemtype_profit": per_item_profit,
             "items": drops_list,
+            "collections": collections,
             "item_profit": item_profit,
             "xp": skill_xp,
             "fuelcost": fuel_cost,
@@ -2379,7 +2393,7 @@ class Calculator(tk.Tk):
         """
         if self.md.has_data_tag(pet_ID, "no_ah_api"):
             return
-        if rarity in self.md.calculator_data[pet_ID]["pet_prices"] and time.time() - self.md.calculator_data[pet_ID]["pet_prices"][rarity]["last_updated"] < self.pet_API_cooldown.get():
+        if time.time() - self.md.get_data(pet_ID + ".pet_prices." + rarity + ".last_updated", 0) < self.pet_API_cooldown.get():
             self.huim.logger.debug(f"{pet_ID} {rarity} price update is on cooldown")
             return
         level_ranges = { "min": "1", "max": "100" }
@@ -2407,14 +2421,12 @@ class Calculator(tk.Tk):
                 results[level_type] = self.huim.call_API(api_end_point + api_pet_id + api_static_filters + level_range, f"SkyCofl pet AH API: {api_pet_id}", headers={'User-Agent': f"Minion Calculator v{self.version} (Python)"})["mean"]
             else:
                 results[level_type] = (lowest_price + second_lowest_price) / 2
-        if rarity not in self.md.calculator_data[pet_ID]["pet_prices"]:
-            self.md.calculator_data[pet_ID]["pet_prices"][rarity] = { "min": 0, "max": 0, "last_updated": 0 }
-            self.md.instance_data[f"{pet_ID}.pet_prices.{rarity}"] = None  # will auto update when instance data is saved (just need to get the key in)
         if results["min"] != 0:
-            self.md.calculator_data[pet_ID]["pet_prices"][rarity]["min"] = results["min"]
+            self.md.set_data(f"{pet_ID}.pet_prices.{rarity}.min", results["min"])
         if results["max"] != 0:
-            self.md.calculator_data[pet_ID]["pet_prices"][rarity]["max"] = results["max"]
-        self.md.calculator_data[pet_ID]["pet_prices"][rarity]["last_updated"] = time.time()
+            self.md.set_data(f"{pet_ID}.pet_prices.{rarity}.max", results["max"])
+        self.md.set_data(f"{pet_ID}.pet_prices.{rarity}.last_updated", time.time())
+        self.md.instance_data[f"{pet_ID}.pet_prices.{rarity}"] = None  # will auto update when instance data is saved (just need to get the key in)
         return
 
     def collect_add_on_output(self, output_name, output_str):
