@@ -256,7 +256,7 @@ class H_data_M():
         self.versions_data = self.huim.call_API(r"https://herodirk.github.io/minion/calculator/versions_api/ranges.json", "Herodirk Github Data Version Ranges")
         self.data_versions_range = self.versions_data[calculator_version]
         self.active_data_version = 0
-        if initial_data_version != 0 and (initial_data_version < self.data_versions_range["min"] or initial_data_version > self.data_versions_range["max"]):
+        if initial_data_version not in [-1, 0] and (initial_data_version < self.data_versions_range["min"] or initial_data_version > self.data_versions_range["max"]):
             self.huim.logger.warning("Initial data version not compatible with Calculator version. Defaulting to max data version")
             initial_data_version = self.data_versions_range["max"]
         if self.versions_data["latest"] > self.data_versions_range["max"]:
@@ -285,6 +285,9 @@ class H_data_M():
         if version == 0:
             self.huim.logger.debug(f"Applying max data version: {self.data_versions_range["max"]}")
             version = self.data_versions_range["max"]
+        if version == -1:
+            self.dev_data_version()
+            return
         if version < self.data_versions_range["min"] or version > self.data_versions_range["max"]:
             return
         self.id_order = self.huim.call_API(r"https://herodirk.github.io/minion/calculator/versions_api/" + str(version) + r"/id_order.json", "Herodirk Github ID Order")
@@ -326,6 +329,15 @@ class H_data_M():
                     self.set_data(item_id + ".xp." + skill, xp_data["MINION_STORAGE"])
         for data_loc, data_val in self.instance_data.items():
             self.set_data(data_loc, data_val)
+        return
+
+    def dev_data_version(self):
+        self.id_order = self.huim.read_json(pathlib.Path("dev_data_version/id_order.json"))
+        self.input_options = self.huim.read_json(pathlib.Path("dev_data_version/input_options.json"))
+        self.calculator_data = self.huim.read_json(pathlib.Path("dev_data_version/calculator_data.json"))
+        self.init_calculator_data()
+        self.active_data_version = -1
+        self.huim.logger.info(f"Active Data Version: DEV")
         return
 
     def has_data_tag(self, data_ID, tag):

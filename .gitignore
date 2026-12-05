@@ -1,5 +1,6 @@
 __pycache__
 .vscode
+.dev_data_version
 calculator_instance_data.json
 to_do_list.txt
 minion_visualiser_add_on.py
