@@ -255,16 +255,21 @@ class H_data_M():
             "crystal": {}
         }
         for modifier_key in self.reverse_affected_minions.keys():
-            for modifier_id in self.input_options[modifier_key].values():
+            for modifier_id in self.input_options[modifier_key]:
                 if modifier_id == "NONE":
                     continue
                 for affected_minion in self.calculator_data[modifier_id]["affected_minions"]:
                     if affected_minion in self.calculator_data:
                         self.reverse_affected_minions[modifier_key][affected_minion] = modifier_id
                         continue
-                    for minion_id in self.input_options["minion"].values():
+                    for minion_id in self.input_options["minion"]:
                         if self.has_data_tag(minion_id, affected_minion):
                             self.reverse_affected_minions[modifier_key][minion_id] = modifier_id
+
+        self.mayor_perks = {}
+        for data_id, data in self.calculator_data.items():
+            if "mayor" in data:
+                self.mayor_perks[data_id] = f"{self.get_display(data_id)}"
         return
 
     def set_data_version(self, version):
@@ -325,6 +330,12 @@ class H_data_M():
         for data_loc, data_val in self.instance_data.items():
             self.set_data(data_loc, data_val)
         return
+
+    def get_display_options(self, input_options):
+        options = {}
+        for option_id in input_options:
+            options[self.get_display(option_id)] = option_id
+        return options
 
     def dev_data_version(self):
         self.id_order = self.huim.read_json(pathlib.Path("dev_data_version/id_order.json"))

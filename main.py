@@ -39,7 +39,7 @@ external_add_on_classes = {"official": Hero_add_ons.Calc_add_ons}
 # Add-ons are stored in classes:
 # - the __init__ function of the class should accept the argument `calculator=self` where self is the root of the calculator
 # - the data about the add-ons is taken from .add_ons_data, which should be a dictionary with the following structure
-#       display name of add-on: {"function": function reference, "auto_run": "pre" or "post"}
+#       display name of add-on: {"function": function reference, "auto_run": "pre", "post", "replace"}
 #   the display name will be shown on the button,
 #   the function referenced will be called without any arguments,
 #   "pre" or "post" determine if the auto-run option will happen before or after the main calculation
@@ -167,7 +167,8 @@ templateList = {
         "bazaar_buy_type": "Buy Order",
         "sell_form": "Compacted",
         "farming_wisdom": 190,
-        "mayor": "Diana",
+        "PERK_PET_XP_BUFF": True,
+        "PERK_SHARING_IS_CARING": True,
         "levelingpet": "Rose Dragon",
         "expsharepet": "Rose Dragon",
         "expsharepetslot2": "Rose Dragon",
@@ -237,52 +238,56 @@ class Calculator(tk.Tk):
         self.color_palette = HPM.Hvar(self.huim, key="color_palette", vtype="setting", dtype=str, display="Color Palette", initial=found_settings["color_palette"], options=HPM.color_palettes_names)
         self.template = HPM.Hvar(self.huim, key="template", vtype="input", display="Templates", initial="Choose Template", dtype=str, frame="inputs_minion_grid", options=list(templateList.keys()), command=self.load_template)
         self.load_ID = HPM.Hvar(self.huim, key="load_id", vtype="input", dtype=str, frame="inputs_minion_grid", display="Load ID", initial=found_settings["calculated_ID"])
-        self.minion = HPM.Hvar(self.huim, key="minion", vtype="input", dtype=str, display="Minion", frame="inputs_minion_grid", initial="CUSTOM_MINION", options=self.md.input_options["minion"], command=lambda x: self.multiswitch('minion', x))
+        self.minion = HPM.Hvar(self.huim, key="minion", vtype="input", dtype=str, display="Minion", frame="inputs_minion_grid", initial="CUSTOM_MINION", options=self.md.get_display_options(self.md.input_options["minion"]), command=lambda x: self.multiswitch('minion', x))
         self.miniontier = HPM.Hvar(self.huim, key="miniontier", vtype="input", dtype=int, display="Tier", frame="inputs_minion_grid", initial=12, options=self.md.input_options["miniontier"], command=lambda x: self.multiswitch('minion', x))
         self.amount = HPM.Hvar(self.huim, key="amount", vtype="input", dtype=str, display="Amount", frame="inputs_minion_grid", initial=1, options=None, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
-        self.fuel = HPM.Hvar(self.huim, key="fuel", vtype="input", dtype=str, display="Fuel", frame="inputs_minion_grid", initial="NONE", options=self.md.input_options["fuel"], command=lambda x: self.multiswitch('fuel', x))
-        self.inferno_grade = HPM.Hvar(self.huim, key="inferno_grade", vtype="input", dtype=str, display="Grade", frame="inputs_minion_grid", initial="HYPERGOLIC_GABAGOOL", options=self.md.input_options["inferno_grade"])
-        self.inferno_distillate = HPM.Hvar(self.huim, key="inferno_distillate", vtype="input", dtype=str, display="Distillate", frame="inputs_minion_grid", initial="CRUDE_GABAGOOL_DISTILLATE", options=self.md.input_options["inferno_distillate"])
+        self.fuel = HPM.Hvar(self.huim, key="fuel", vtype="input", dtype=str, display="Fuel", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["fuel"]), command=lambda x: self.multiswitch('fuel', x))
+        self.inferno_grade = HPM.Hvar(self.huim, key="inferno_grade", vtype="input", dtype=str, display="Grade", frame="inputs_minion_grid", initial="HYPERGOLIC_GABAGOOL", options=self.md.get_display_options(self.md.input_options["inferno_grade"]))
+        self.inferno_distillate = HPM.Hvar(self.huim, key="inferno_distillate", vtype="input", dtype=str, display="Distillate", frame="inputs_minion_grid", initial="CRUDE_GABAGOOL_DISTILLATE", options=self.md.get_display_options(self.md.input_options["inferno_distillate"]))
         self.inferno_eyedrops = HPM.Hvar(self.huim, key="inferno_eyedrops", vtype="input", dtype=bool, display="Eyedrops", frame="inputs_minion_grid", initial=False)
-        self.hopper = HPM.Hvar(self.huim, key="hopper", vtype="input", dtype=str, display="Hopper", frame="inputs_minion_grid", initial="NONE", options=self.md.input_options["hopper"])
-        self.upgrade1 = HPM.Hvar(self.huim, key="upgrade1", vtype="input", dtype=str, display="Upgrade 1", frame="inputs_minion_grid", initial="NONE", options=self.md.input_options["upgrade"])
-        self.upgrade2 = HPM.Hvar(self.huim, key="upgrade2", vtype="input", dtype=str, display="Upgrade 2", frame="inputs_minion_grid", initial="NONE", options=self.md.input_options["upgrade"])
-        self.chest = HPM.Hvar(self.huim, key="chest", vtype="input", dtype=str, display="Chest", frame="inputs_minion_grid", initial="NONE", options=self.md.input_options["chest"])
-        self.beacon = HPM.Hvar(self.huim, key="beacon", vtype="input", dtype=str, display="Beacon", frame="inputs_minion_grid", initial="NONE", options=self.md.input_options["beacon"], command=self.huim.create_switch_call("beacon", controlvar="self"))
-        self.beacon_fuel = HPM.Hvar(self.huim, key="beacon_fuel", vtype="input", dtype=str, display="Beacon Fuel", frame="inputs_minion_grid", initial="POWER_CRYSTAL", options=self.md.input_options["beacon_fuel"])
+        self.hopper = HPM.Hvar(self.huim, key="hopper", vtype="input", dtype=str, display="Hopper", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["hopper"]))
+        self.upgrade1 = HPM.Hvar(self.huim, key="upgrade1", vtype="input", dtype=str, display="Upgrade 1", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["upgrade"]))
+        self.upgrade2 = HPM.Hvar(self.huim, key="upgrade2", vtype="input", dtype=str, display="Upgrade 2", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["upgrade"]))
+        self.chest = HPM.Hvar(self.huim, key="chest", vtype="input", dtype=str, display="Chest", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["chest"]))
+        self.beacon = HPM.Hvar(self.huim, key="beacon", vtype="input", dtype=str, display="Beacon", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["beacon"]), command=self.huim.create_switch_call("beacon", controlvar="self"))
+        self.beacon_fuel = HPM.Hvar(self.huim, key="beacon_fuel", vtype="input", dtype=str, display="Beacon Fuel", frame="inputs_minion_grid", initial="POWER_CRYSTAL", options=self.md.get_display_options(self.md.input_options["beacon_fuel"]))
         self.free_fuel_beacon = HPM.Hvar(self.huim, key="free_fuel_beacon", vtype="input", dtype=bool, display="Free Fuel Beacon", frame="inputs_minion_grid", initial=False)
         self.infusion = HPM.Hvar(self.huim, key="infusion", vtype="input", dtype=bool, display="Infusion", frame="inputs_minion_grid", initial=False, tags=["key_replace_bool"])
-        self.crystal = HPM.Hvar(self.huim, key="crystal", vtype="input", dtype=str, display="Crystal", frame="inputs_minion_grid", initial="NONE", options=self.md.input_options["crystal"], command=self.huim.create_switch_call("cornucopia_bonus", controlvar="self"))
+        self.crystal = HPM.Hvar(self.huim, key="crystal", vtype="input", dtype=str, display="Crystal", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["crystal"]), command=self.huim.create_switch_call("cornucopia_bonus", controlvar="self"))
         self.unique_farming_minions = HPM.Hvar(self.huim, key="unique_farming_minions", vtype="input", dtype=str, display="Uniques", fancy_display="Unique Farming Minions", frame="inputs_minion_grid", initial=1, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.free_will = HPM.Hvar(self.huim, key="free_will", vtype="input", dtype=bool, display="Free Will", frame="inputs_minion_grid", initial=False, command=self.huim.create_switch_call("optimal_free_will", controlvar="free_will"), tags=["key_replace_bool"])
         self.postcard = HPM.Hvar(self.huim, key="postcard", vtype="input", dtype=bool, display="Postcard", frame="inputs_minion_grid", initial=False, tags=["key_replace_bool"])
         self.afk = HPM.Hvar(self.huim, key="afk", vtype="input", dtype=bool, display="AFK", frame="inputs_player_grid", initial=False, command=lambda: self.multiswitch("afk", None))
-        self.afkpet = HPM.Hvar(self.huim, key="afkpet", vtype="input", dtype=str, display="AFK Pet", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["afkpet"], command=lambda x: self.afkpet_rarity.update_option_list(list(self.md.calculator_data[self.md.input_options["afkpet"][x]]["boosting_pet"].keys())))
-        self.afkpet_rarity = HPM.Hvar(self.huim, key="afkpet_rarity", vtype="input", dtype=str, display="AFK Pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.input_options["pet_rarity"])
+        self.afkpet = HPM.Hvar(self.huim, key="afkpet", vtype="input", dtype=str, display="AFK Pet", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["afkpet"]), command=lambda x: self.afkpet_rarity.update_option_list(list(self.md.calculator_data[self.afkpet.parsing_function(x)]["boosting_pet"].keys())))
+        self.afkpet_rarity = HPM.Hvar(self.huim, key="afkpet_rarity", vtype="input", dtype=str, display="AFK Pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.get_display_options(self.md.input_options["pet_rarity"]))
         self.afkpet_lvl = HPM.Hvar(self.huim, key="afkpet_lvl", vtype="input", dtype=str, display="AFK Pet level", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.enchanted_clock = HPM.Hvar(self.huim, key="enchanted_clock", vtype="input", dtype=bool, display="Enchanted Clock", frame="inputs_player_grid", initial=False)
         self.special_layout = HPM.Hvar(self.huim, key="special_layout", vtype="input", dtype=bool, display="Special Layout", frame="inputs_player_grid", initial=False)
-        self.potato_accessory = HPM.Hvar(self.huim, key="potato_accessory", vtype="input", dtype=str, display="Potato Accessory", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["potato_accessory"])
+        self.potato_accessory = HPM.Hvar(self.huim, key="potato_accessory", vtype="input", dtype=str, display="Potato Accessory", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["potato_accessory"]))
         self.combat_wisdom = HPM.Hvar(self.huim, key="combat_wisdom", vtype="input", dtype=str, display="Combat wisdom", fancy_display="Combat", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.mining_wisdom = HPM.Hvar(self.huim, key="mining_wisdom", vtype="input", dtype=str, display="Mining wisdom", fancy_display="Mining", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.farming_wisdom = HPM.Hvar(self.huim, key="farming_wisdom", vtype="input", dtype=str, display="Farming wisdom", fancy_display="Farming", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.fishing_wisdom = HPM.Hvar(self.huim, key="fishing_wisdom", vtype="input", dtype=str, display="Fishing wisdom", fancy_display="Fishing", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.foraging_wisdom = HPM.Hvar(self.huim, key="foraging_wisdom", vtype="input", dtype=str, display="Foraging wisdom", fancy_display="Foraging", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.alchemy_wisdom = HPM.Hvar(self.huim, key="alchemy_wisdom", vtype="input", dtype=str, display="Alchemy wisdom", fancy_display="Alchemy", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
-        self.mayor = HPM.Hvar(self.huim, key="mayor", vtype="input", dtype=str, display="Mayor", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["mayor"], command=lambda x: self.multiswitch("mayors", x))
-        self.levelingpet = HPM.Hvar(self.huim, key="levelingpet", vtype="input", dtype=str, display="Leveling pet", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["levelingpet"], command=lambda x: self.multiswitch("pet_leveling", x))
-        self.levelingpet_rarity = HPM.Hvar(self.huim, key="levelingpet_rarity", vtype="input", dtype=str, display="Leveling pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.input_options["pet_rarity"])
+        for perk_key, perk_label in self.md.mayor_perks.items():
+            if perk_key == "PERK_SHARING_IS_CARING":
+                HPM.Hvar(self.huim, key=perk_key, vtype="input", dtype=bool, display=perk_label, frame="inputs_player_grid", initial=False, tags=["key_replace_bool"], command=lambda: self.multiswitch("PERK_SHARING_IS_CARING", self.var_dict["PERK_SHARING_IS_CARING"].get_ui(True)))
+                continue
+            HPM.Hvar(self.huim, key=perk_key, vtype="input", dtype=bool, display=perk_label, frame="inputs_player_grid", initial=False, tags=["key_replace_bool"])
+        self.levelingpet = HPM.Hvar(self.huim, key="levelingpet", vtype="input", dtype=str, display="Leveling pet", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["levelingpet"]), command=lambda x: self.multiswitch("pet_leveling", x))
+        self.levelingpet_rarity = HPM.Hvar(self.huim, key="levelingpet_rarity", vtype="input", dtype=str, display="Leveling pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.get_display_options(self.md.input_options["pet_rarity"]))
         self.taming = HPM.Hvar(self.huim, key="taming", vtype="input", dtype=str, display="Taming", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.falcon_attribute = HPM.Hvar(self.huim, key="falcon_attribute", vtype="input", dtype=int, display="Battle Experience", frame="inputs_player_grid", initial=0, options=self.md.input_options["attribute"])
         self.toucan_attribute = HPM.Hvar(self.huim, key="toucan_attribute", vtype="input", dtype=int, display="Why Not More", frame="inputs_player_grid", initial=0, options=self.md.input_options["attribute"])
-        self.pet_exp_boost = HPM.Hvar(self.huim, key="pet_exp_boost", vtype="input", dtype=str, display="Pet XP boost", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["pet_exp_boost"])
+        self.pet_exp_boost = HPM.Hvar(self.huim, key="pet_exp_boost", vtype="input", dtype=str, display="Pet XP boost", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["pet_exp_boost"]))
         self.beastmaster = HPM.Hvar(self.huim, key="beastmaster", vtype="input", dtype=str, display="Beastmaster", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
-        self.expsharepet = HPM.Hvar(self.huim, key="expsharepet", vtype="input", dtype=str, display="Exp Share pet", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["levelingpet"], command=lambda x: self.expsharepet_rarity.update_option_list(self.md.calculator_data[self.md.input_options["levelingpet"][x]]["pet_rarities"]))
-        self.expsharepet_rarity = HPM.Hvar(self.huim, key="expsharepet_rarity", vtype="input", dtype=str, display="Exp Share pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.input_options["pet_rarity"])
-        self.expsharepetslot2 = HPM.Hvar(self.huim, key="expsharepetslot2", vtype="input", dtype=str, display="Exp Share pet 2", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["levelingpet"], command=lambda x: self.expsharepetslot2_rarity.update_option_list(self.md.calculator_data[self.md.input_options["levelingpet"][x]]["pet_rarities"]))
-        self.expsharepetslot2_rarity = HPM.Hvar(self.huim, key="expsharepetslot2_rarity", vtype="input", dtype=str, display="Exp Share pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.input_options["pet_rarity"])
-        self.expsharepetslot3 = HPM.Hvar(self.huim, key="expsharepetslot3", vtype="input", dtype=str, display="Exp Share pet 3", frame="inputs_player_grid", initial="NONE", options=self.md.input_options["levelingpet"], command=lambda x: self.expsharepetslot3_rarity.update_option_list(self.md.calculator_data[self.md.input_options["levelingpet"][x]]["pet_rarities"]))
-        self.expsharepetslot3_rarity = HPM.Hvar(self.huim, key="expsharepetslot3_rarity", vtype="input", dtype=str, display="Exp Share pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.input_options["pet_rarity"])
+        self.expsharepet = HPM.Hvar(self.huim, key="expsharepet", vtype="input", dtype=str, display="Exp Share pet", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["levelingpet"]), command=lambda x: self.expsharepet_rarity.update_option_list(self.md.calculator_data[self.expsharepet.parsing_function(x)]["pet_rarities"]))
+        self.expsharepet_rarity = HPM.Hvar(self.huim, key="expsharepet_rarity", vtype="input", dtype=str, display="Exp Share pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.get_display_options(self.md.input_options["pet_rarity"]))
+        self.expsharepetslot2 = HPM.Hvar(self.huim, key="expsharepetslot2", vtype="input", dtype=str, display="Exp Share pet 2", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["levelingpet"]), command=lambda x: self.expsharepetslot2_rarity.update_option_list(self.md.calculator_data[self.expsharepetslot2.parsing_function(x)]["pet_rarities"]))
+        self.expsharepetslot2_rarity = HPM.Hvar(self.huim, key="expsharepetslot2_rarity", vtype="input", dtype=str, display="Exp Share pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.get_display_options(self.md.input_options["pet_rarity"]))
+        self.expsharepetslot3 = HPM.Hvar(self.huim, key="expsharepetslot3", vtype="input", dtype=str, display="Exp Share pet 3", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["levelingpet"]), command=lambda x: self.expsharepetslot3_rarity.update_option_list(self.md.calculator_data[self.expsharepetslot3.parsing_function(x)]["pet_rarities"]))
+        self.expsharepetslot3_rarity = HPM.Hvar(self.huim, key="expsharepetslot3_rarity", vtype="input", dtype=str, display="Exp Share pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.get_display_options(self.md.input_options["pet_rarity"]))
         self.expshareitem = HPM.Hvar(self.huim, key="expshareitem", vtype="input", dtype=bool, display="Exp Share pet item", frame="inputs_player_grid", initial=False)
         self.scale_time = HPM.Hvar(self.huim, key="scale_time", vtype="input", dtype=bool, display="Scale Time", frame="inputs_player_grid", initial=False, command=self.huim.create_switch_call("scaled_time_switch", controlvar="scale_time"))
         self.sell_loc = HPM.Hvar(self.huim, key="sell_loc", vtype="input", dtype=str, display="Sell Location", frame="inputs_player_grid", initial="Best (NPC/Bazaar)", options=self.md.input_options["sell_loc"], command=self.huim.create_switch_call("NPC_Bazaar", controlvar="self"))
@@ -299,7 +304,7 @@ class Calculator(tk.Tk):
         self.actiontime = HPM.Hvar(self.huim, key="actiontime", vtype="output", dtype=float, display="Action time (s)", frame="outputs_setup_grid", initial=0.0, switch_initial=False)
         self.harvests = HPM.Hvar(self.huim, key="harvests", vtype="output", dtype=str, display="Harvests", frame="outputs_setup_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.items = HPM.Hvar(self.huim, key="items", vtype="output", dtype=dict, display="Item amounts", frame="outputs_setup_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for item_id, amount in L.items()])
-        self.collections = HPM.Hvar(self.huim, key="collections", vtype="output", dtype=dict, display="Collection amounts", frame="outputs_setup_grid", widget_width=35, widget_height=5, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(collection_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for collection_id, amount in L.items()])
+        self.collections = HPM.Hvar(self.huim, key="collections", vtype="output", dtype=dict, display="Collection\namounts", fancy_display="Collection Amounts", frame="outputs_setup_grid", widget_width=35, widget_height=5, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(collection_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for collection_id, amount in L.items()])
         self.item_sell_loc = HPM.Hvar(self.huim, key="item_sell_loc", vtype="output", dtype=dict, display="Sell locations", frame="outputs_profit_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", sell_loc] for item_id, sell_loc in L.items()])
         self.filltime = HPM.Hvar(self.huim, key="filltime", vtype="output", dtype=float, display="Fill time", frame="outputs_setup_grid", initial=0.0, switch_initial=False)
         self.used_storage = HPM.Hvar(self.huim, key="used_storage", vtype="output", dtype=int, display="Used Storage", frame="outputs_setup_grid", initial=0, switch_initial=False)
@@ -374,6 +379,7 @@ class Calculator(tk.Tk):
         islandtitleLB = self.huim.create_label(frm=self.frames["inputs_minion_grid"], txt="\nIsland options")
         playertitleLB = self.huim.create_label(frm=self.frames["inputs_player_grid"], txt="Player options")
         wisdomLB = self.huim.create_label(frm=self.frames["inputs_player_grid"], txt="Wisdoms:")
+        mayorLB = self.huim.create_label(frm=self.frames["inputs_player_grid"], txt="Mayor Perks:")
         timingtitleLB = self.huim.create_label(frm=self.frames["inputs_player_grid"], txt="\nTime options")
         markettitleLB = self.huim.create_label(frm=self.frames["inputs_player_grid"], txt="\nMarket options")
         setupoutputsLB = self.huim.create_label(frm=self.frames["outputs_setup_grid"], txt="Setup Information")
@@ -428,7 +434,8 @@ class Calculator(tk.Tk):
                 "fishing_wisdom": None,
                 "foraging_wisdom": None,
                 "alchemy_wisdom": None,
-                "mayor": None,
+                "mayor_label": [mayorLB, self.huim.create_show_hide_toggle(mayorLB, "mayor_perk_inputs", None)],
+                **{perk_key: None for perk_key in self.md.mayor_perks.keys()},
                 "levelingpet": None,
                 "toggle_levelingpet_options": [None, self.huim.create_show_hide_toggle(self.levelingpet.widget[0], lambda: self.multiswitch("pet_leveling", None), None)],
                 "taming": None,
@@ -510,7 +517,8 @@ class Calculator(tk.Tk):
         self.add_ons_buttons = {}
         self.add_ons_auto_run = {
             "pre": {},
-            "post": {}
+            "post": {},
+            "replace": {}
         }
         for number, add_on in enumerate(self.add_ons_list.items()):
             add_on_name, add_on_data = add_on
@@ -525,10 +533,12 @@ class Calculator(tk.Tk):
         # Create switches with Hero UI Manager for the extended minion options
         self.huim.def_switch("wisdom_inputs", widget_references=["combat_wisdom", "mining_wisdom", "farming_wisdom", "fishing_wisdom", "foraging_wisdom", "alchemy_wisdom"],
                             locations="grid", control=None, negate=False, initial=False)
+        self.huim.def_switch("mayor_perk_inputs", widget_references=list(self.md.mayor_perks.keys()),
+                            locations="grid", control=None, negate=False, initial=False)
         self.huim.def_switch("pet_leveling", widget_references=["taming", "pet_exp_boost", "beastmaster", "expsharepet", "expshareitem", "pets_levelled", "pet_profit", "pet_cost", "falcon_attribute", "toucan_attribute", "used_pet_prices"],
                             locations="grid", control="None", negate=True, initial=False)
         self.huim.def_switch("exp_share_diana", widget_references=["expsharepetslot2", "expsharepetslot3"],
-                            locations="grid", control="DianaTrue", negate=False, initial=False)
+                            locations="grid", control=True, negate=False, initial=False)
         self.huim.def_switch("NPC_Bazaar", widget_references="item_sell_loc",
                             locations="grid", control="Best (NPC/Bazaar)", negate=False, initial=True)
         self.huim.def_switch("infernofuel", widget_references=["inferno_grade", "inferno_distillate", "inferno_eyedrops"],
@@ -606,7 +616,7 @@ class Calculator(tk.Tk):
                     " lvl ": {"afkpet_lvl"},
                     "\n> ": ["enchanted_clock", "special_layout", "potato_accessory"]},
             "Wisdoms": {"\n> ": ["combat_wisdom", "mining_wisdom", "farming_wisdom", "fishing_wisdom", "foraging_wisdom", "alchemy_wisdom"]},
-            "mayor": None,
+            "Mayor Perks": {"\n> ": list(self.md.mayor_perks.keys())},
             "Leveling pet: ": {
                 "%": [["levelingpet_rarity", "levelingpet"]],
                 "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
@@ -676,21 +686,21 @@ class Calculator(tk.Tk):
                 self.huim.toggle_switch("rising_celsius", control)
         elif multi_ID == "fuel":
             self.huim.toggle_switch("infernofuel", control)
-            self.huim.toggle_switch("fuel_amount", self.md.calculator_data[self.md.input_options["fuel"][control]]["fuel_duration"])
+            self.huim.toggle_switch("fuel_amount", self.md.calculator_data[self.fuel.parsing_function(control)]["fuel_duration"])
         elif multi_ID == "afk":
             afkState = self.afk.get_ui(True)
             self.huim.toggle_switch("afking", afkState)
             self.huim.toggle_switch("potato_accessory_switch", self.minion.get_ui(True) + str(afkState))
         elif multi_ID == "pet_leveling":
             self.huim.toggle_switch("pet_leveling", control)
-            mayor = self.mayor.get_ui(True)
+            mayor = self.var_dict["PERK_SHARING_IS_CARING"].get_ui(True)
             pet_leveling_state = self.switches["pet_leveling"]["state"]
-            self.huim.toggle_switch("exp_share_diana", mayor + str(pet_leveling_state))
+            self.huim.toggle_switch("exp_share_diana", mayor and pet_leveling_state)
             if control is not None:
-                self.levelingpet_rarity.update_option_list(self.md.calculator_data[self.md.input_options["levelingpet"][control]]["pet_rarities"])
-        elif multi_ID == "mayors":
+                self.levelingpet_rarity.update_option_list(self.md.calculator_data[self.levelingpet.parsing_function(control)]["pet_rarities"])
+        elif multi_ID == "PERK_SHARING_IS_CARING":
             pet_leveling_state = self.switches["pet_leveling"]["state"]
-            self.huim.toggle_switch("exp_share_diana", control + str(pet_leveling_state))
+            self.huim.toggle_switch("exp_share_diana", control and pet_leveling_state)
         return
 
     def load_template(self, template_name):
@@ -744,8 +754,8 @@ class Calculator(tk.Tk):
         if var_key in self.dependent_variables:  # special case: dependent variables
             if calculation_data[self.dependent_variables[var_key]] in ["None", "0", "0.0", "", False]:
                 return None
-        elif var_key in ["expsharepetslot2", "expsharepetslot3"]:  # special case: slots only active during Diana
-            if calculation_data["mayor"] != "Diana":
+        elif var_key in ["expsharepetslot2", "expsharepetslot3"]:  # special case: slots only active while Sharing is Caring is active
+            if calculation_data["PERK_SHARING_IS_CARING"] != True:
                 return None
         elif var_key in ["inferno_grade", "inferno_distillate", "inferno_eyedrops"]:  # special case: fuel attributes only relevant for Inferno Minion Fuel
             if calculation_data["fuel"] != "Inferno Minion Fuel":
@@ -971,7 +981,7 @@ class Calculator(tk.Tk):
         item_ID : str
             Skyblock Item ID of which the price is needed.
         setup_data : dict
-            needed setup data: bazaar_buy_type, bazaar_sell_type, bazaar_taxes, bazaar_flipper, mayor.
+            needed setup data: bazaar_buy_type, bazaar_sell_type, bazaar_taxes, bazaar_flipper, setup data for self.get_mayor_boosts.
         action : str, optional
             Type of transaction. "buy" or "sell". The default is "buy".
         location : str, optional
@@ -1024,7 +1034,7 @@ class Calculator(tk.Tk):
         if not setup_data["bazaar_taxes"]:
             return price
         bazaar_tax = 0.0125 - 0.00125 * setup_data["bazaar_flipper"]
-        bazaar_tax *= self.md.calculator_data[setup_data["mayor"]]["tax_multiplier"]
+        bazaar_tax *= self.get_mayor_boosts("tax_multiplier", setup_data)
         return price * (1 - bazaar_tax)
 
     def apply_ah_tax(self, price, setup_data):
@@ -1039,6 +1049,23 @@ class Calculator(tk.Tk):
         if price > 1000000:
             price = max(1000000, price * 0.99)
         return price * (1 - starting_fee_tax)
+
+    def get_mayor_boosts(self, boost_type, setup_data):
+        """
+        Returns combined boost value of the requested boost type
+
+        :param boost_type: str, data key of desired boost
+        :param setup_data: needed setup data: minion, relevant mayor perks
+        :return combined_boost: float or int, sum or product of all active mayor perks
+        """
+        boosts = []
+        for perk_key in self.md.mayor_perks.keys():
+            if perk_key in setup_data and setup_data[perk_key] == True and self.md.has_data_tag(setup_data["minion"], self.md.calculator_data[perk_key]["affected_minions"]):
+                boosts.append(self.md.get_data(perk_key + "." + boost_type))
+        if boost_type == "speed_boost":
+            return sum(boosts)
+        else:
+            return math.prod(boosts)
 
     def get_speed_boosts(self, minion, upgrade_ids, upgrade_effects, afk_toggle, clock_override, setup_data):
         """
@@ -1057,8 +1084,8 @@ class Calculator(tk.Tk):
         clock_override : boolean
             True if using the Enchanted Clock
         setup_data : dict
-            Needed setup data: amount, mayor, beacon, beacon_fuel, infusion, free_will, postcard, crystal,\n
-            potato_accessory, afkpet, afkpet_rarity, afkpet_lvl, rising_celsius_override
+            Needed setup data: amount, beacon, beacon_fuel, infusion, free_will, postcard, crystal,\n
+            potato_accessory, afkpet, afkpet_rarity, afkpet_lvl, rising_celsius_override, setup data for self.get_mayor_boosts
 
         Returns
         -------
@@ -1085,8 +1112,7 @@ class Calculator(tk.Tk):
         for item_ID, effect_data in upgrade_effects["speed_bonus"].items():
             if self.md.has_data_tag(minion, effect_data["affected_minions"]):
                 speed_boost += effect_data["amount"]
-        if self.md.has_data_tag(minion, self.md.calculator_data[setup_data["mayor"]]["affected_minions"]):
-            speed_boost += self.md.calculator_data[setup_data["mayor"]]["speed_boost"]
+        speed_boost += self.get_mayor_boosts("speed_boost", setup_data)
         if not (afk_toggle or clock_override):
             return speed_boost
         if self.md.has_data_tag(minion, self.md.calculator_data[setup_data["potato_accessory"]]["affected_minions"]):
@@ -1097,20 +1123,18 @@ class Calculator(tk.Tk):
             speed_boost += self.md.calculator_data[afkpet]["boosting_pet"][afkpet_rarity][0] + setup_data["afkpet_lvl"] * self.md.calculator_data[afkpet]["boosting_pet"][afkpet_rarity][1]
         return speed_boost
 
-    def get_drop_multiplier(self, minion, upgrade_ids, afk_toggle, mayor):
+    def get_drop_multiplier(self, upgrade_ids, afk_toggle, setup_data):
         """
         Multiplies together drop multipliers.
 
         Parameters
         ----------
-        minion : str
-            Minion type ID.
         upgrade_ids : list
             List of upgrade IDs
         afk_toggle : boolean
             True if AFKing, False if offline
-        mayor : str
-            Mayor ID
+        setup_data : dict
+            Needed setup data: setup data for self.get_mayor_boosts
 
         Returns
         -------
@@ -1123,8 +1147,7 @@ class Calculator(tk.Tk):
             if afk_toggle and drop_multiplier > 1:
                 # drop multiplier greater than 1 is rounded down while online, TODO: test again
                 drop_multiplier = int(drop_multiplier)
-        if self.md.has_data_tag(minion, self.md.calculator_data[mayor]["affected_minions"]):
-            drop_multiplier *= self.md.calculator_data[mayor]["drop_multiplier"]
+        drop_multiplier *= self.get_mayor_boosts("drop_multiplier", setup_data)
         return drop_multiplier
     
     def get_actions_per_harvest(self, minion, upgrade_ids, afk_toggle, setup_data):
@@ -1438,7 +1461,7 @@ class Calculator(tk.Tk):
         :param afk_toggle: boolean, True if AFKing, False if offline
         :param empty_time_seconds: float, seconds between empties
         :param seconds_per_action: float, seconds per minion action
-        :param setup_data: dict, needed setup data: mayor
+        :param setup_data: dict, needed setup data: setup data for self.get_mayor_boosts
         """
         for upgrade, effect_data in upgrade_effects["adding"].items():
             # adding upgrades are like Corrupt Soils
@@ -1475,14 +1498,13 @@ class Calculator(tk.Tk):
                 specific_multiplier = 1 + 0.03 * minion_tier  # correct most likely, needs testing
             for cooldown_item, cooldown_amount in effect_data["items"].items():
                 if cooldown_item == "RAW_SOULFLOW":
-                    specific_multiplier *= self.get_drop_multiplier(minion, [upgrade_id for upgrade_id in upgrade_ids if upgrade_id not in ["LESSER_SOULFLOW_ENGINE", "SOULFLOW_ENGINE"]], afk_toggle, setup_data["mayor"])
+                    specific_multiplier *= self.get_drop_multiplier([upgrade_id for upgrade_id in upgrade_ids if upgrade_id not in ["LESSER_SOULFLOW_ENGINE", "SOULFLOW_ENGINE"]], afk_toggle, setup_data)
                 self.add_drops(cooldown_item, specific_multiplier * cooldown_amount * empty_time_seconds / effective_cooldown, drops_list)
         return
 
     def get_inferno_drops(self, drops_list, upgrade_effects, minion, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data):
         """
         Gets generated inferno fuel drops and adds them to drops_list.
-        https://wiki.hypixel.net/Inferno_Minion_Fuel
         
         :param drops_list: dict, all drops of the setup
         :param upgrade_effects: dict, active upgrade effects sorted by type
@@ -1698,14 +1720,13 @@ class Calculator(tk.Tk):
         item_profit *= hopper_multiplier
         return item_profit, per_item_profit, per_item_sell_location
 
-    def get_skill_xp(self, mayor, drops_list, setup_data):
+    def get_skill_xp(self, drops_list, setup_data):
         """
         Get amount of total skill xp, after having wisdom and mayor applied.
         Hypixel's bonus skill xp doesn't seem to apply to minions
         
-        :param mayor: str, mayor
         :param drops_list: dict, all drops of the setup
-        :param setup_data: needed setup data: combat_wisdom, mining_wisdom, farming_wisdom, fishing_wisdom, foraging_wisdom, alchemy_wisdom, custom_upgrade_toggle
+        :param setup_data: needed setup data: combat_wisdom, mining_wisdom, farming_wisdom, fishing_wisdom, foraging_wisdom, alchemy_wisdom, custom_upgrade_toggle, setup data for self.get_mayor_boosts
         :return skill_xp: dict, gained skill xp per type
         """
         skill_xp = {}
@@ -1718,7 +1739,7 @@ class Calculator(tk.Tk):
                 if xptype not in skill_xp:
                     skill_xp[xptype] = 0
                 skill_xp[xptype] += amount * value * (1 + setup_data[xptype + "_wisdom"] / 100)
-        self.huim.deepmultiply(skill_xp, self.md.calculator_data[mayor]["xp_multiplier"])
+        self.huim.deepmultiply(skill_xp, self.get_mayor_boosts("xp_multiplier", setup_data))
         if setup_data["custom_upgrade_toggle"]:
             self.huim.deepmultiply(skill_xp, self.md.calculator_data["CUSTOM_UPGRADE"]["xp_multiplier"])
         return skill_xp
@@ -1764,7 +1785,7 @@ class Calculator(tk.Tk):
         xp_type : str
             Type of skill XP.
         setup_data : dict
-            needed setup data: taming, beastmaster, pet_exp_boost, mayor, falcon_attribute
+            needed setup data: taming, beastmaster, pet_exp_boost, PERK_PET_XP_BUFF, falcon_attribute
         exp_share : bool
             Toggle for if the xp is given through Exp Share. Default is False.
 
@@ -1791,7 +1812,7 @@ class Calculator(tk.Tk):
             pet_item = 1 + self.md.calculator_data[setup_data["pet_exp_boost"]]["exp_boost_amount"] / 100
         else:
             pet_item = 1
-        if setup_data["mayor"] == "MAYOR_DIANA":
+        if setup_data["PERK_PET_XP_BUFF"] == True:
             pet_xp_boost *= 1.35
         if pet == "PET_REINDEER":
             pet_xp_boost *= 2
@@ -1799,16 +1820,15 @@ class Calculator(tk.Tk):
             pet_xp_boost *= (1 + setup_data["falcon_attribute"] / 100)
         return pet_xp_boost, pet_item
 
-    def get_pets_levelled(self, skill_xp, mayor, setup_data):
+    def get_pets_levelled(self, skill_xp, setup_data):
         """
-        Pet levelling calculations: https://wiki.hypixel.net/Pets#Leveling,\n
+        Pet levelling calculations\n
         for Dragon pets: an extra multiplier to take that pet items cannot be applied to Dragon Eggs into account,\n
         this gives an average amount of pets levelled, for exact amounts, use the add-on Exact Pet Levelling.\n
         Decimal amounts of levelled pets is the fraction of total pet xp for max level, not pet level.
 
         :param skill_xp: dict, gained skill xp per type
-        :param mayor: str, mayor
-        :param setup_data: needed setup data: levelingpet, levelingpet_rarity, expsharepet, expsharepet_rarity, expsharepetslot2, expsharepetslot2_rarity, expsharepetslot3, expsharepetslot3_rarity, taming, toucan_attribute, expshareitem, pet_exp_boost, beastmaster, setup data for self.get_price
+        :param setup_data: needed setup data: levelingpet, levelingpet_rarity, expsharepet, expsharepet_rarity, expsharepetslot2, expsharepetslot2_rarity, expsharepetslot3, expsharepetslot3_rarity, PERK_SHARING_IS_CARING, taming, toucan_attribute, expshareitem, setup data for get_pet_xp_boosts
         :return setup_pets: dict, pet slot var key as key, dict as value with pet name, pet xp and amount of levelled pets        
         """
         main_pet = setup_data["levelingpet"]
@@ -1818,7 +1838,7 @@ class Calculator(tk.Tk):
         # Creating setup_pets
         setup_pets = { "levelingpet": { "pet": main_pet, "rarity": setup_data["levelingpet_rarity"], "pet_xp": {}, "levelled_pets": 0.0 } }
         for var_key in ["expsharepet", "expsharepetslot2", "expsharepetslot3"]:
-            if setup_data[var_key] == "NONE" or (mayor != "MAYOR_DIANA" and var_key in ["expsharepetslot2", "expsharepetslot3"]):
+            if setup_data[var_key] == "NONE" or (setup_data["PERK_SHARING_IS_CARING"] is False and var_key in ["expsharepetslot2", "expsharepetslot3"]):
                 continue
             setup_pets[var_key] = { "pet": setup_data[var_key], "rarity": setup_data[var_key + "_rarity"], "pet_xp": { "exp_share": 0.0 }, "levelled_pets": 0.0 }
 
@@ -1834,7 +1854,7 @@ class Calculator(tk.Tk):
             main_pet_xp[skill] = amount * pet_xp_boost * xp_boost_pet_item * dragon_pet_multiplier(xp_boost_pet_item)
 
         # Exp Share
-        exp_share_boost = 0.2 * setup_data["taming"] + 10 * (mayor == "MAYOR_DIANA") + setup_data["toucan_attribute"]
+        exp_share_boost = 0.2 * setup_data["taming"] + 10 * setup_data["PERK_SHARING_IS_CARING"] + setup_data["toucan_attribute"]
         exp_share_item = 15 * setup_data["expshareitem"]
         for pet_slot, pet_info in setup_pets.items():
             if pet_slot == "levelingpet":
@@ -2069,6 +2089,12 @@ class Calculator(tk.Tk):
             for add_on_name, auto_run_bool in self.add_ons_auto_run["pre"].items():
                 if auto_run_bool.get():
                     self.add_ons_list[add_on_name]["function"]()
+            for add_on_name, auto_run_bool in self.add_ons_auto_run["replace"].items():
+                if auto_run_bool.get():
+                    self.add_ons_list[add_on_name]["function"]()
+                    self.statusC.configure(bg="green")
+                    self.statusC.update()
+                    return
 
         # Get inputs if none are given
         if setup_data is None:
@@ -2085,7 +2111,6 @@ class Calculator(tk.Tk):
         minion_tier = setup_data["miniontier"]
         minion_amount = setup_data["amount"]
         minion_fuel = setup_data["fuel"]
-        mayor = setup_data["mayor"]
         afk_toggle = setup_data["afk"]
         
         # create shared lists
@@ -2110,7 +2135,7 @@ class Calculator(tk.Tk):
         self.huim.logger.debug(f"Speed boost: {speed_boost}")
 
         # multiply up minion drop bonus
-        drop_multiplier = self.get_drop_multiplier(minion_type, upgrades, afk_toggle, mayor)
+        drop_multiplier = self.get_drop_multiplier(upgrades, afk_toggle, setup_data)
         self.huim.logger.debug(f"Drop multiplier: {drop_multiplier}")
 
         # AFKing and Special Layouts influences
@@ -2156,13 +2181,13 @@ class Calculator(tk.Tk):
         # Coins
         item_profit, per_item_profit, per_item_sell_location = self.get_item_profit(sell_location, hopper_multiplier, drops_list, setup_data)
         # XP
-        skill_xp = self.get_skill_xp(mayor, drops_list, setup_data)
+        skill_xp = self.get_skill_xp(drops_list, setup_data)
 
         # Check for over-compacting
         self.get_over_compacting(sell_location, compacted_items, per_item_sell_location, setup_notes, setup_data)
         
         # Pet leveling
-        setup_pets = self.get_pets_levelled(skill_xp, mayor, setup_data)
+        setup_pets = self.get_pets_levelled(skill_xp, setup_data)
         pet_profit, pet_cost, used_pet_prices = self.get_pet_profit(setup_pets, setup_data)
 
         # calculating beacon and limited fuel cost

@@ -70,7 +70,7 @@ class Calc_add_ons():
                     " lvl ": {"afkpet_lvl"},
                     "\n> ": ["enchanted_clock", "special_layout", "potato_accessory"]},
             "Wisdoms": {"\n> ": ["combat_wisdom", "mining_wisdom", "farming_wisdom", "fishing_wisdom", "foraging_wisdom", "alchemy_wisdom"]},
-            "mayor": None,
+            "Mayor Perks": {"\n> ": list(self.calc.md.mayor_perks.keys())},
             "Leveling pet: ": {
                 "%": [["levelingpet_rarity", "levelingpet"]],
                 "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
@@ -86,13 +86,13 @@ class Calc_add_ons():
             "Dragon Pet Source Prices": {"function": self.dragon_source_prices, "auto_run": "pre"},
             "Partial Setup Cost": {"function": self.partial_setup_cost_inputs, "auto_run": "post"},
             "Days to Repay Setup": {"function": self.setup_repay_time, "auto_run": "post"},
-            "Basic Minion Loop": {"function": self.basic_minion_loop_inputs, "auto_run": "post"},
+            "Basic Minion Loop": {"function": self.basic_minion_loop_inputs, "auto_run": "replace"},
             "Bad Luck Inferno": {"function": self.bad_luck_inferno, "auto_run": "post"},
-            "Inferno Minion Loop": {"function": self.inferno_minion_loop_inputs, "auto_run": "post"},
+            "Inferno Minion Loop": {"function": self.inferno_minion_loop_inputs, "auto_run": "replace"},
             "Exact Pet Levelling": {"function": self.exact_pet_levelling_inputs, "auto_run": "post"},
             # "Wisp Pet Levelling": {"function": self.wisp_levelling_inputs, "auto_run": "post"},
-            "Collection Maxing": {"function": self.collection_maxing_inputs, "auto_run": "post"},
-            "Manual Harvesting": {"function": self.manual_harvesting_inputs, "auto_run": "post"},
+            "Collection Maxing": {"function": self.collection_maxing_inputs, "auto_run": "replace"},
+            "Manual Harvesting": {"function": self.manual_harvesting_inputs, "auto_run": "replace"},
             # "Old Corrupted Frags": {"function": self.old_corrupted_frags, "auto_run": "post"},
             # "Old Enchanted Hopper": {"function": self.old_enchanted_hopper, "auto_run": "post"},
             # "Calculator Data Debug": {"function": self.calculator_data_debug_inputs, "auto_run": "post"},
@@ -219,7 +219,7 @@ class Calc_add_ons():
     def bad_luck_inferno(self, setup_data=None, outputs=None, return_value=False):
         """Outputs the profit of the common Hypergolic drops and the price per Inferno Vertex"""
         if setup_data is None:
-            setup_data = self.calc.huim.mass_get(["fuel", "inferno_grade", "bazaar_buy_type", "bazaar_sell_type", "bazaar_taxes", "bazaar_flipper", "mayor"])
+            setup_data = self.calc.huim.mass_get(["fuel", "inferno_grade", "bazaar_buy_type", "bazaar_sell_type", "bazaar_taxes", "bazaar_flipper", *list(self.calc.md.mayor_perks.keys())])
             outputs = self.calc.huim.mass_get(["total_profit", "itemtype_profit", "harvests"])
         if setup_data["fuel"] != "INFERNO_FUEL":
             self.calc.collect_add_on_output("Bad Luck Inferno", "No Inferno Minion Fuel Found")
@@ -235,7 +235,7 @@ class Calc_add_ons():
         if return_value:
             return no_rng_profit_average
         prediction_interval_size = 1.96  # for 95% of cases within the interval, https://en.wikipedia.org/wiki/Prediction_interval#Known_mean,_known_variance
-        interval_radius_vertex_amount = prediction_interval_size * math.sqrt(outputs["harvests"] * self.calc.md.inferno_fuel_data["drops"]["INFERNO_VERTEX"] * (1 - self.calc.md.inferno_fuel_data["drops"]["INFERNO_VERTEX"]))
+        interval_radius_vertex_amount = prediction_interval_size * math.sqrt(outputs["harvests"] * self.calc.md.get_data("INFERNO_FUEL.data.drops.INFERNO_VERTEX") * (1 - self.calc.md.get_data("INFERNO_FUEL.data.drops.INFERNO_VERTEX")))
         per_vertex = self.calc.get_price("INFERNO_VERTEX", setup_data, "sell", "bazaar")
         interval_min = no_rng_profit_average - per_vertex * interval_radius_vertex_amount
         interval_max = no_rng_profit_average + per_vertex * interval_radius_vertex_amount
@@ -244,7 +244,7 @@ class Calc_add_ons():
 
     def setup_repay_time(self):
         """Outputs the time (in days) it take for a setup to repay itself"""
-        setup_data = self.calc.huim.mass_get(["time_seconds", "setupcost", "free_will", "total_profit"])
+        setup_data = self.calc.huim.mass_get(["time_seconds", "setupcost", "total_profit"])
         setupcost = setup_data["setupcost"]
         profit = setup_data["total_profit"]
         if profit < 0:
@@ -270,7 +270,6 @@ class Calc_add_ons():
         markdown_output = results["markdown_output"]
         calculated_setup_profits = {}
         calculated_setup_costs = {}
-        loop_minion_options = list(self.calc.md.input_options["minion"].values())
         loop_minion_skip = ["CUSTOM_MINION"]
         loop_minion_smelting = ["IRON_MINION", "GOLD_MINION", "CACTUS_MINION"]
         super_compactor = False
@@ -282,7 +281,7 @@ class Calc_add_ons():
             setup_data["upgrade1"] = "SUPER_COMPACTOR_3000"
         
         upgrades = [setup_data["upgrade1"], setup_data["upgrade2"]]
-        for loop_minion in loop_minion_options:
+        for loop_minion in self.calc.md.input_options["minion"]:
             if loop_minion in loop_minion_skip:
                 continue
             if "CORRUPT_SOIL" in upgrades and not self.calc.md.has_data_tag(loop_minion, "mob_minion"):
@@ -471,13 +470,13 @@ class Calc_add_ons():
         return gained_pet_xp, left_over_pet_xp
 
     def exact_pet_levelling_inputs(self):
-        setup_data = self.calc.huim.mass_get(["mayor", "levelingpet", "levelingpet_rarity", "expsharepet", "expsharepetslot2", "expsharepetslot3", "expsharepet_rarity", "expsharepetslot2_rarity", "expsharepetslot3_rarity"])
+        setup_data = self.calc.huim.mass_get(["PERK_SHARING_IS_CARING", "levelingpet", "levelingpet_rarity", "expsharepet", "expsharepetslot2", "expsharepetslot3", "expsharepet_rarity", "expsharepetslot2_rarity", "expsharepetslot3_rarity"])
         if setup_data["levelingpet"] == "NONE":
             self.calc.collect_add_on_output("Exact Pet Levelling", "No pet levelling active")
             return
         setup_pets = { "levelingpet": { "pet": setup_data["levelingpet"], "rarity": setup_data["levelingpet_rarity"], "pet_xp": {}, "levelled_pets": 0.0 } }
         for var_key in ["expsharepet", "expsharepetslot2", "expsharepetslot3"]:
-            if setup_data[var_key] == "NONE" or (setup_data["mayor"] != "MAYOR_DIANA" and var_key in ["expsharepetslot2", "expsharepetslot3"]):
+            if setup_data[var_key] == "NONE" or (setup_data["PERK_SHARING_IS_CARING"] is False and var_key in ["expsharepetslot2", "expsharepetslot3"]):
                 continue
             setup_pets[var_key] = { "pet": setup_data[var_key], "rarity": setup_data[var_key + "_rarity"], "pet_xp": { "exp_share": 0.0 }, "levelled_pets": 0.0 }
         input_variables = {}
@@ -490,7 +489,7 @@ class Calc_add_ons():
         return
 
     def exact_pet_levelling(self, results, setup_pets):
-        setup_data = self.calc.huim.mass_get(["mayor", "xp", "taming", "toucan_attribute", "expshareitem", "pet_exp_boost", "beastmaster", "falcon_attribute", "bazaar_buy_type", "bazaar_sell_type", "bazaar_taxes", "bazaar_flipper"])
+        setup_data = self.calc.huim.mass_get(["PERK_SHARING_IS_CARING", "PERK_PET_XP_BUFF", "xp", "taming", "toucan_attribute", "expshareitem", "pet_exp_boost", "beastmaster", "falcon_attribute"])
         skill_xp = setup_data["xp"]
         main_pet = setup_pets["levelingpet"]["pet"]
         main_pet_xp = setup_pets["levelingpet"]["pet_xp"]
@@ -503,7 +502,7 @@ class Calc_add_ons():
             for skill, amount in skill_xp.items():
                 pet_xp_boost, xp_boost_pet_item = self.calc.get_pet_xp_boosts(main_pet, skill, setup_data)
                 main_pet_xp[skill] = amount * pet_xp_boost * xp_boost_pet_item
-        exp_share_boost = 0.2 * setup_data["taming"] + 10 * (setup_data["mayor"] == "MAYOR_DIANA") + setup_data["toucan_attribute"]
+        exp_share_boost = 0.2 * setup_data["taming"] + 10 * setup_data["PERK_SHARING_IS_CARING"] + setup_data["toucan_attribute"]
         exp_share_item = 15 * setup_data["expshareitem"]
         for pet_slot, pet_info in setup_pets.items():
             if pet_slot == "levelingpet":
@@ -675,7 +674,6 @@ class Calc_add_ons():
         minion_tier = setup_data["miniontier"]
         minion_amount = setup_data["amount"]
         minion_fuel = setup_data["fuel"]
-        mayor = setup_data["mayor"]
         afk_toggle = True
         setup_data["afk"] = True
         clock_override = False
@@ -740,12 +738,12 @@ class Calc_add_ons():
         # Coins
         item_profit, per_item_profit, per_item_sell_location = self.calc.get_item_profit(sell_location, hopper_multiplier, drops_list, setup_data)
         # XP
-        skill_xp = self.calc.get_skill_xp(mayor, drops_list, setup_data)
+        skill_xp = self.calc.get_skill_xp(drops_list, setup_data)
         if "combat" in skill_xp:
             del skill_xp["combat"]
         
         # Pet leveling
-        setup_pets = self.calc.get_pets_levelled(skill_xp, mayor, setup_data)
+        setup_pets = self.calc.get_pets_levelled(skill_xp, setup_data)
         pet_profit, pet_cost, used_pet_prices = self.calc.get_pet_profit(setup_pets, setup_data)
         
         # calculating beacon and limited fuel cost
