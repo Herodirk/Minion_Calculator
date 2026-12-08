@@ -505,7 +505,7 @@ WOOD_HOE: prices  # Lumber Merchant
 WOOD_SWORD: prices  # Lumber Merchant
 WOOD_AXE: prices  # Lumber Merchant
 FISHING_ROD: recipe  # +/- 3 sticks
-INFERNO_FUEL: prices  # this custom price will be automatically updated by the calculator based on grade and distilate
+INFERNO_FUEL: prices  # this custom price will be automatically updated by the calculator based on grade and distillate
 FLINT_SHOVEL: recipe  # +/- 2 sticks
 HUNTER_KNIFE: prices  # Rusty
 PET_ITEM_MINING_SKILL_BOOST_COMMON: prices  # Zog
@@ -540,6 +540,13 @@ CRUDE_GABAGOOL  # correct
 SUPER_EGG  # correct
 POISONOUS_POTATO  # correct (2026-7-29)
 
+Collection notes:
+IRON_ORE: correct (2026-12-7)
+GOLD_ORE: correct (2026-12-7)
+HUGE_MUSHROOM_1: amount correct inaccuracy (2026-12-7)
+HUGE_MUSHROOM_2: amount correct inaccuracy (2026-12-7)
+FLINT: type correct (2026-12-7)
+ENCHANTED_FLINT: type correct (2026-12-7)
 
 The following items are not produced by minions anymore:
 - HAY_BLOCK

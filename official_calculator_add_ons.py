@@ -726,7 +726,7 @@ class Calc_add_ons():
         self.calc.get_base_drops(drops_list, upgrade_effects, minion_type, harvests_per_time, drop_multiplier)
 
         # Inferno minion fuel drops  # TODO: confirm that it doesnt apply
-        # self.get_inferno_drops(drops_list, upgrade_effects, minion_type, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data)
+        # self.get_inferno_drops(drops_list, upgrades, upgrade_effects, minion_type, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data)
 
         # multiply drops by minion amount
         # all processes as calculated above should be linear with minion amount

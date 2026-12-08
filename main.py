@@ -51,49 +51,49 @@ templateList = {
     "Clean": {},  # would suggest to also keep this one
     "Crystal and Pet": {},
     "Corrupt": {
-        "hopper": "Enchanted Hopper",
-        "upgrade1": "Corrupt Soil",
-        "upgrade2": "Diamond Spreading",
+        "hopper": "ENCHANTED_HOPPER",
+        "upgrade1": "CORRUPT_SOIL",
+        "upgrade2": "DIAMOND_SPREADING",
         "sell_loc": "Hopper",
     },
     "Compact": {
         "sell_loc": "Best (NPC/Bazaar)",
-        "upgrade1": "Super Compactor 3000",
+        "upgrade1": "SUPER_COMPACTOR_3000",
     },
     "Compact Corrupt": {
         "sell_loc": "Best (NPC/Bazaar)",
-        "hopper": "Enchanted Hopper",
-        "upgrade1": "Super Compactor 3000",
-        "upgrade2": "Corrupt Soil",
+        "hopper": "ENCHANTED_HOPPER",
+        "upgrade1": "SUPER_COMPACTOR_3000",
+        "upgrade2": "CORRUPT_SOIL",
     },
     "Cheap speed": {
-        "fuel": "Enchanted Lava Bucket",
-        "upgrade2": "Diamond Spreading",
-        "beacon": "None",
+        "fuel": "ENCHANTED_LAVA_BUCKET",
+        "upgrade2": "DIAMOND_SPREADING",
+        "beacon": "NONE",
         "infusion": False,
         "free_will": False,
         "postcard": True
     },
     "No permanent speed": {
-        "fuel": "Plasma Bucket",
-        "upgrade2": "Flycatcher",
-        "beacon": "Beacon V",
+        "fuel": "PLASMA_BUCKET",
+        "upgrade2": "FLYCATCHER_UPGRADE",
+        "beacon": "BEACON_5",
         "infusion": False,
         "free_will": False,
         "postcard": True
     },
     "Max speed": {
-        "fuel": "Plasma Bucket",
-        "upgrade2": "Flycatcher",
-        "beacon": "Beacon V",
+        "fuel": "PLASMA_BUCKET",
+        "upgrade2": "FLYCATCHER_UPGRADE",
+        "beacon": "BEACON_5",
         "infusion": True,
         "free_will": True,
         "postcard": True
     },
     "Hyper speed": {
-        "fuel": "Hyper Catalyst",
-        "upgrade2": "Flycatcher",
-        "beacon": "Beacon V",
+        "fuel": "HYPER_CATALYST",
+        "upgrade2": "FLYCATCHER_UPGRADE",
+        "beacon": "BEACON_5",
         "infusion": True,
         "free_will": True,
         "postcard": True
@@ -120,61 +120,29 @@ templateList = {
         "expshareitem": True,
         "taming": 60,
         "falcon_attribute": 10,
-        "pet_exp_boost": "Epic Combat Exp Boost",
+        "pet_exp_boost": "PET_ITEM_COMBAT_SKILL_BOOST_EPIC",
         "toucan_attribute": 10,
         "force_switch_on": "pet_leveling"
     },
     "Maxed Inferno Minion": {
-        "minion": "Inferno",
-        "amount": 32,
-        "fuel": "Inferno Minion Fuel",
-        "inferno_grade": "Hypergolic Gabagool",
-        "inferno_distillate": "Gabagool Distillate",
+        "minion": "INFERNO_MINION",
+        "amount": 33,
+        "fuel": "INFERNO_FUEL",
+        "inferno_grade": "HYPERGOLIC_GABAGOOL",
+        "inferno_distillate": "CRUDE_GABAGOOL_DISTILLATE",
         "inferno_eyedrops": False,
         "sell_loc": "Best (NPC/Bazaar)",
-        "upgrade1": "Super Compactor 3000",
-        "upgrade2": "Flycatcher",
-        "chest": "XX-Large Storage",
-        "beacon": "Beacon V",
-        "beacon_fuel": "Scorched Power Crystal",
+        "upgrade1": "SUPER_COMPACTOR_3000",
+        "upgrade2": "FLYCATCHER_UPGRADE",
+        "chest": "XXLARGE_ENCHANTED_CHEST",
+        "beacon": "BEACON_5",
+        "beacon_fuel": "SCORCHED_POWER_CRYSTAL",
         "infusion": True,
         "free_will": True,
         "postcard": True,
-        "bazaar_sell_type": "Sell Offer",
-        "bazaar_buy_type": "Buy Order",
-        "sell_form": "Compacted"
-    },
-    "Maxed Solo rdrag Levelling": {
-        "minion": "Cactus",
-        "amount": 32,
-        "fuel": "Hyper Catalyst",
-        "sell_loc": "Best (NPC/Bazaar)",
-        "upgrade1": "Super Compactor 3000",
-        "upgrade2": "Berberis Fuel Injector",
-        "chest": "XX-Large Storage",
-        "beacon": "Beacon V",
-        "beacon_fuel": "Scorched Power Crystal",
-        "infusion": True,
-        "free_will": True,
-        "postcard": True,
-        "crystal": "Cornucopia Crystal",
-        "unique_farming_minions": 1,
-        "expshareitem": True,
-        "taming": 60,
-        "pet_exp_boost": "Epic Farming Exp Boost",
-        "toucan_attribute": 10,
-        "bazaar_sell_type": "Sell Offer",
-        "bazaar_buy_type": "Buy Order",
-        "sell_form": "Compacted",
-        "farming_wisdom": 190,
-        "PERK_PET_XP_BUFF": True,
-        "PERK_SHARING_IS_CARING": True,
-        "levelingpet": "Rose Dragon",
-        "expsharepet": "Rose Dragon",
-        "expsharepetslot2": "Rose Dragon",
-        "expsharepetslot3": "Rose Dragon",
-        "beastmaster": 5,
-        "force_switch_on": "wisdom_inputs"
+        "bazaar_sell_type": "buyPrice",
+        "bazaar_buy_type": "sellPrice",
+        "sell_form": 1
     }
 }
 
@@ -727,18 +695,21 @@ class Calculator(tk.Tk):
         if template_name == "Load ID":
             template = self.decode_id(self.load_ID.get_ui(True))
         elif template_name == "Clean":
-            template = {var_key: self.var_dict[var_key].formatted_initial for var_key in self.md.id_order if var_key not in ["minion", "miniontier", "amount"]}
+            template = {var_key: self.var_dict[var_key].initial for var_key in self.md.id_order if var_key not in ["minion", "miniontier", "amount"]}
         elif template_name == "Crystal and Pet":
             template = self.md.crystal_and_pet(self.minion.parsing_function(self.minion.get_ui(True)))
-            for var_key in template.keys():
-                if self.var_dict[var_key].formatting_function is not None:
-                    template[var_key] = self.var_dict[var_key].formatting_function(template[var_key])
         else:
             template = templateList[template_name]
         for var_key, val in template.items():
             if var_key == "force_switch_on":
-                self.huim.force_switch(val, True)
+                if type(val) is str:
+                    self.huim.force_switch(val, True)
+                else:
+                    for switch in val:
+                        self.huim.force_switch(switch, True)
                 continue
+            if self.var_dict[var_key].formatting_function is not None:
+                val = self.var_dict[var_key].formatting_function(val)
             self.var_dict[var_key].set_ui(val)
             if self.var_dict[var_key].command is not None:
                 if type(val) == bool:
@@ -907,8 +878,8 @@ class Calculator(tk.Tk):
                 val = setup_data[var_key]
             var_options = self.var_dict[var_key].options
             if var_options is None:
-                if int(val) == val:
-                    val = int(val)
+                if self.var_dict[var_key].formatting_function is not None:
+                    val = self.var_dict[var_key].formatting_function(val)
                 setup_id += "!" + str(val) + "!"
             elif len(var_options) > 79:
                 index = var_options.index(val)
@@ -949,13 +920,18 @@ class Calculator(tk.Tk):
             return setup_data
         try:
             for var_key in self.md.id_order:
-                var_options = self.var_dict[var_key].formatted_options
+                var_options = self.var_dict[var_key].options
                 if var_options is None:
                     if setup_id[ID_index] != "!":
                         self.huim.logger.error(f"did not find {var_key}")
                         return {}
                     end_val = setup_id.find("!", ID_index + 1)
-                    setup_data[var_key] = self.var_dict[var_key].dtype(setup_id[ID_index + 1:end_val])
+                    val = setup_id[ID_index + 1:end_val]
+                    if self.var_dict[var_key].parsing_function is not None:
+                        val = self.var_dict[var_key].parsing_function(val)
+                    else:
+                        val = self.var_dict[var_key].dtype(val)
+                    setup_data[var_key] = val
                     ID_index = end_val + 1
                 elif len(var_options) > 79:
                     if setup_id[ID_index] != "!":
@@ -1169,7 +1145,7 @@ class Calculator(tk.Tk):
             Actions per harvest.
         """
         actions_per_harvest = 2
-        if minion == "FISHING_MINION":
+        if minion in ["FISHING_MINION", "SPONGE_MINION"]:
             # only has harvests actions
             actions_per_harvest = 1
         if afk_toggle:
@@ -1246,6 +1222,10 @@ class Calculator(tk.Tk):
                     "DOUBLE_PLANT:4": {},
                     "DOUBLE_PLANT:5": {}
                 }, True)
+        elif self.md.has_data_tag(minion, "slayer_minion"):
+            self.add_replacing_effect(upgrade_effects["replacing"], {
+                "SLAYER_TOKEN_DROP": self.md.get_data(f"SLAYER_TOKEN_DROP.conditional_replacements.{minion}", {"SLAYER_TOKEN_DROP": 1})
+            })
         return
 
     def get_seconds_per_action(self, minion, minion_tier, minion_fuel_id, speed_boost, setup_data):
@@ -1478,12 +1458,12 @@ class Calculator(tk.Tk):
                 if "ENCHANTED_EGG" == upgrade:
                     # Enchanted Eggs make one laid egg and one egg on kill while AFKing
                     # the egg on spawn is affected by drop multipliers and spreadings
-                    self.add_drops("EGG", harvests_per_time * drop_multiplier, drops_list, upgrade_effects["spreading"])
+                    self.add_drops("EGG", harvests_per_time * drop_multiplier, drops_list, upgrade_effects["spreading"], upgrade_effects["replacing"])
                 for item, amount in effect_data.items():
                     self.add_drops(item, harvests_per_time * amount * specific_multiplier, drops_list)
             else:
                 for item, amount in effect_data.items():
-                    self.add_drops(item, harvests_per_time * amount * specific_multiplier, drops_list, upgrade_effects["spreading"])
+                    self.add_drops(item, harvests_per_time * amount * specific_multiplier, drops_list, upgrade_effects["spreading"], upgrade_effects["replacing"])
         for upgrade, effect_data in upgrade_effects["cooldown"].items():
             # cooldown upgrades are like Soulflow Engines
             # formula for effective_cooldown still in research
@@ -1502,11 +1482,12 @@ class Calculator(tk.Tk):
                 self.add_drops(cooldown_item, specific_multiplier * cooldown_amount * empty_time_seconds / effective_cooldown, drops_list)
         return
 
-    def get_inferno_drops(self, drops_list, upgrade_effects, minion, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data):
+    def get_inferno_drops(self, drops_list, upgrade_ids, upgrade_effects, minion, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data):
         """
         Gets generated inferno fuel drops and adds them to drops_list.
         
         :param drops_list: dict, all drops of the setup
+        :param upgrade_ids: dict, list, upgrade IDs
         :param upgrade_effects: dict, active upgrade effects sorted by type
         :param minion: str, minion type ID
         :param minion_tier: int, minion tier, 1 to 12
@@ -1519,17 +1500,21 @@ class Calculator(tk.Tk):
         """
         if minion_fuel != "INFERNO_FUEL":
             return
-        # distilate drops
-        distilate = setup_data["inferno_distillate"]
-        distilate_data = self.md.get_data("INFERNO_FUEL.data.distilates." + distilate)
-        distilate_item = distilate_data[0]
-        amount_per = distilate_data[1]
-        distillate_harvests = (harvests_per_time * 4) / 5
+        # distillate drops
+        distillate = setup_data["inferno_distillate"]
+        distillate_data = self.md.get_data("INFERNO_FUEL.data.distillates." + distillate)
+        distillate_item = distillate_data[0]
+        amount_per = distillate_data[1]
+        distillate_chance = self.md.get_data("INFERNO_FUEL.data.distillate_chance")
+        distillate_harvests = harvests_per_time * distillate_chance
         if afk_toggle:
             self.get_base_drops(drops_list, upgrade_effects, minion, - distillate_harvests, drop_multiplier)
         else:
             self.get_base_drops(drops_list, {"spreading": None, "replacing": upgrade_effects["replacing"]}, minion, - distillate_harvests, drop_multiplier)
-        self.add_drops(distilate_item, distillate_harvests * amount_per, drops_list)
+        if "SLAYER_PROMOTION" in upgrade_ids:
+            self.add_drops(distillate_item, drops_list["DERELICT_ASHE"] * distillate_chance * amount_per, drops_list)
+            self.add_drops("DERELICT_ASHE", - drops_list["DERELICT_ASHE"] * distillate_chance, drops_list)
+        self.add_drops(distillate_item, distillate_harvests * amount_per, drops_list)
 
         # Hypergolic drops
         if setup_data["inferno_grade"] == "HYPERGOLIC_GABAGOOL":  # hypergolic fuel stuff
@@ -1545,7 +1530,7 @@ class Calculator(tk.Tk):
         # calculate fuel cost
         infernofuel_components = {
             "INFERNO_FUEL_BLOCK": 2,  # 2 inferno fuel blocks
-            distilate: 6,  # 6 times distilate item
+            distillate: 6,  # 6 times distillate item
             setup_data["inferno_grade"]: 1,  # 1 gabagool core
             "CAPSAICIN_EYEDROPS_NO_CHARGES": int(setup_data["inferno_eyedrops"])  # capsaicin eyedrops
         }
@@ -2161,7 +2146,7 @@ class Calculator(tk.Tk):
         self.get_upgrade_drops(drops_list, upgrade_effects, minion_type, minion_tier, drop_multiplier, upgrades, harvests_per_time, afk_toggle, empty_time_seconds, seconds_per_action, setup_data)
         
         # Inferno minion fuel drops
-        self.get_inferno_drops(drops_list, upgrade_effects, minion_type, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data)
+        self.get_inferno_drops(drops_list, upgrades, upgrade_effects, minion_type, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data)
 
         # Apply compactors
         compacted_items = self.get_compacted_drops(drops_list, upgrade_effects)
