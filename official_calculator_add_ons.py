@@ -51,10 +51,8 @@ class Calc_add_ons():
             "gabagool_tier": {"dtype": str, "display": "Gabagool Tier", "initial": "Crude Gabagool", "options": ["Crude Gabagool", "Fuel Gabagool", "Heavy Gabagool", "Hypergolic Gabagool"]},
             "wisp_pet": {"dtype": str, "display": "Wisp Pet", "initial": "Subzero Wisp", "options": ["Droplet Wisp", "Frost Wisp", "Glacial Wisp", "Subzero Wisp"]},
             "pet_item": {"dtype": str, "display": "Pet Item", "initial": "All Skills Exp Super-Boost", "options": ["None", "All Skills Exp Boost", "All Skills Exp Super-Boost"]},
-            "taming": {"dtype": int, "display": "Taming", "initial": 60, "options": None},
+            "pet_growth": {"dtype": float, "display": "Pet Growth", "initial": 0, "options": None},
             "battle_experience": {"dtype": int, "display": "Battle Experience", "initial": 10, "options": self.calc.md.input_options["attribute"]},
-            "diana": {"dtype": bool, "display": "Diana", "initial": False, "options": None},
-            "beastmaster": {"dtype": float, "display": "Beastmaster", "initial": 0, "options": None},
             "blaze_slayer": {"dtype": bool, "display": "Blaze Slayer 8", "initial": False, "options": None},
             }, self.wisp_levelling)
         self.calc.huim.new_edit_vars("calculator_data_debug", {"data_loc": {"dtype": str, "display": "Data Location", "initial": "COBBLESTONE.prices.npc", "options": None}}, self.calculator_data_debug)
@@ -73,7 +71,7 @@ class Calc_add_ons():
             "Mayor Perks": {"\n> ": list(self.calc.md.mayor_perks.keys())},
             "Leveling pet: ": {
                 "%": [["levelingpet_rarity", "levelingpet"]],
-                "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
+                "\n> ": ["pet_growth", "falcon_attribute", "pet_exp_boost", "taming", "toucan_attribute", "expshareitem"],
                 "%\n> Exp Share Pets: ": [["expsharepet_rarity", "expsharepet"], ["expsharepetslot2_rarity", "expsharepetslot2"], ["expsharepetslot3_rarity", "expsharepetslot3"]]
             },
             "used_pet_prices": None,
@@ -141,9 +139,7 @@ class Calc_add_ons():
         base_xp_per_crude_gabagool = { "CRUDE_GABAGOOL": 100, "FUEL_GABAGOOL": 3200 / 24, "HEAVY_GABAGOOL": 102400 / 576, "HYPERGOLIC_GABAGOOL": 3276800 / 6912 }[gabagool_tier]
         extra_cost_per_crude_gabagool = { "CRUDE_GABAGOOL": {}, "FUEL_GABAGOOL": { "ENCHANTED_COAL": 4 / 24, "ENCHANTED_SULPHUR": 0.25 / 24 }, "HEAVY_GABAGOOL": { "ENCHANTED_COAL": 100 / 576, "ENCHANTED_SULPHUR": 6.25 / 576 }, "HYPERGOLIC_GABAGOOL": { "ENCHANTED_COAL": 1204 / 6912, "ENCHANTED_SULPHUR": 75.25 / 6912 } }[gabagool_tier]
 
-        total_xp = base_xp_per_crude_gabagool * crude_gabagool_amount * (1 + results["taming"] / 100) * (1 + results["battle_experience"] / 100) * (1 + results["beastmaster"] / 100)
-        if results["diana"]:
-            total_xp *= 1.35
+        total_xp = base_xp_per_crude_gabagool * crude_gabagool_amount * (1 + results["pet_growth"] / 100) * (1 + results["battle_experience"] / 100)
         if results["blaze_slayer"]:
             total_xp *= 1.2
         if pet_item != "NONE":
@@ -489,7 +485,7 @@ class Calc_add_ons():
         return
 
     def exact_pet_levelling(self, results, setup_pets):
-        setup_data = self.calc.huim.mass_get(["PERK_SHARING_IS_CARING", "PERK_PET_XP_BUFF", "xp", "taming", "toucan_attribute", "expshareitem", "pet_exp_boost", "beastmaster", "falcon_attribute"])
+        setup_data = self.calc.huim.mass_get(["PERK_SHARING_IS_CARING", "xp", "taming", "toucan_attribute", "expshareitem", "pet_exp_boost", "pet_growth", "falcon_attribute"])
         skill_xp = setup_data["xp"]
         main_pet = setup_pets["levelingpet"]["pet"]
         main_pet_xp = setup_pets["levelingpet"]["pet_xp"]

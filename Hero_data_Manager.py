@@ -509,12 +509,12 @@ INFERNO_FUEL: prices  # this custom price will be automatically updated by the c
 FLINT_SHOVEL: recipe  # +/- 2 sticks
 HUNTER_KNIFE: prices  # Rusty
 PET_ITEM_MINING_SKILL_BOOST_COMMON: prices  # Zog
-PET_ITEM_MINING_SKILL_BOOST_UNCOMMON: prices  # Zog
 PET_ITEM_FARMING_SKILL_BOOST_COMMON: prices  # Zog
-PET_ITEM_FARMING_SKILL_BOOST_RARE: prices  # Zog
+PET_ITEM_FARMING_SKILL_BOOST_RARE: prices  # 100 brass at 1250 coins per brass
 PET_ITEM_FARMING_SKILL_BOOST_EPIC: prices  # Duncan
 PET_ITEM_FISHING_SKILL_BOOST_COMMON: prices  # Zog
 PET_ITEM_COMBAT_SKILL_BOOST_COMMON: prices  # Zog
+PET_ITEM_COMBAT_SKILL_BOOST_UNCOMMON: prices  # Zog
 PET_ITEM_FORAGING_SKILL_BOOST_COMMON: prices  # Zog
 PET_ITEM_ALL_SKILLS_BOOST_COMMON: prices  # Zog
 SUPER_SCRUBBER: prices  # Plumber Joe

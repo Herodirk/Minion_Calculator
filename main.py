@@ -118,11 +118,21 @@ templateList = {
     },
     "Combat Pet Leveling": {
         "expshareitem": True,
+        "pet_growth": 77,
         "taming": 60,
         "falcon_attribute": 10,
         "pet_exp_boost": "PET_ITEM_COMBAT_SKILL_BOOST_EPIC",
         "toucan_attribute": 10,
         "force_switch_on": "pet_leveling"
+    },
+    "Farming Pet Levelling (Diana)": {
+        "expshareitem": True,
+        "taming": 60,
+        "pet_exp_boost": "PET_ITEM_FARMING_SKILL_BOOST_EPIC",
+        "toucan_attribute": 10,
+        "PERK_SHARING_IS_CARING": True,
+        "pet_growth": 102,
+        "force_switch_on": ["pet_leveling", "mayor_perk_inputs"]
     },
     "Maxed Inferno Minion": {
         "minion": "INFERNO_MINION",
@@ -245,11 +255,11 @@ class Calculator(tk.Tk):
             HPM.Hvar(self.huim, key=perk_key, vtype="input", dtype=bool, display=perk_label, frame="inputs_player_grid", initial=False, tags=["key_replace_bool"])
         self.levelingpet = HPM.Hvar(self.huim, key="levelingpet", vtype="input", dtype=str, display="Leveling pet", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["levelingpet"]), command=lambda x: self.multiswitch("pet_leveling", x))
         self.levelingpet_rarity = HPM.Hvar(self.huim, key="levelingpet_rarity", vtype="input", dtype=str, display="Leveling pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.get_display_options(self.md.input_options["pet_rarity"]))
+        self.pet_growth = HPM.Hvar(self.huim, key="pet_growth", vtype="input", dtype=str, display="Pet Growth", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.taming = HPM.Hvar(self.huim, key="taming", vtype="input", dtype=str, display="Taming", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.falcon_attribute = HPM.Hvar(self.huim, key="falcon_attribute", vtype="input", dtype=int, display="Battle Experience", frame="inputs_player_grid", initial=0, options=self.md.input_options["attribute"])
         self.toucan_attribute = HPM.Hvar(self.huim, key="toucan_attribute", vtype="input", dtype=int, display="Why Not More", frame="inputs_player_grid", initial=0, options=self.md.input_options["attribute"])
         self.pet_exp_boost = HPM.Hvar(self.huim, key="pet_exp_boost", vtype="input", dtype=str, display="Pet XP boost", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["pet_exp_boost"]))
-        self.beastmaster = HPM.Hvar(self.huim, key="beastmaster", vtype="input", dtype=str, display="Beastmaster", frame="inputs_player_grid", initial=0.0, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.expsharepet = HPM.Hvar(self.huim, key="expsharepet", vtype="input", dtype=str, display="Exp Share pet", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["levelingpet"]), command=lambda x: self.expsharepet_rarity.update_option_list(self.md.calculator_data[self.expsharepet.parsing_function(x)]["pet_rarities"]))
         self.expsharepet_rarity = HPM.Hvar(self.huim, key="expsharepet_rarity", vtype="input", dtype=str, display="Exp Share pet Rarity", frame="inputs_player_grid", initial="LEGENDARY", options=self.md.get_display_options(self.md.input_options["pet_rarity"]))
         self.expsharepetslot2 = HPM.Hvar(self.huim, key="expsharepetslot2", vtype="input", dtype=str, display="Exp Share pet 2", frame="inputs_player_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["levelingpet"]), command=lambda x: self.expsharepetslot2_rarity.update_option_list(self.md.calculator_data[self.expsharepetslot2.parsing_function(x)]["pet_rarities"]))
@@ -406,13 +416,13 @@ class Calculator(tk.Tk):
                 **{perk_key: None for perk_key in self.md.mayor_perks.keys()},
                 "levelingpet": None,
                 "toggle_levelingpet_options": [None, self.huim.create_show_hide_toggle(self.levelingpet.widget[0], lambda: self.multiswitch("pet_leveling", None), None)],
-                "taming": None,
+                "pet_growth": None,
                 "falcon_attribute": None,
                 "pet_exp_boost": None,
-                "beastmaster": None,
                 "expsharepet": None,
                 "expsharepetslot2": None,
                 "expsharepetslot3": None,
+                "taming": None,
                 "toucan_attribute": None,
                 "expshareitem": None,
                 "timing_label": [None, timingtitleLB],
@@ -503,7 +513,7 @@ class Calculator(tk.Tk):
                             locations="grid", control=None, negate=False, initial=False)
         self.huim.def_switch("mayor_perk_inputs", widget_references=list(self.md.mayor_perks.keys()),
                             locations="grid", control=None, negate=False, initial=False)
-        self.huim.def_switch("pet_leveling", widget_references=["taming", "pet_exp_boost", "beastmaster", "expsharepet", "expshareitem", "pets_levelled", "pet_profit", "pet_cost", "falcon_attribute", "toucan_attribute", "used_pet_prices"],
+        self.huim.def_switch("pet_leveling", widget_references=["taming", "pet_exp_boost", "pet_growth", "expsharepet", "expshareitem", "pets_levelled", "pet_profit", "pet_cost", "falcon_attribute", "toucan_attribute", "used_pet_prices"],
                             locations="grid", control="None", negate=True, initial=False)
         self.huim.def_switch("exp_share_diana", widget_references=["expsharepetslot2", "expsharepetslot3"],
                             locations="grid", control=True, negate=False, initial=False)
@@ -587,7 +597,7 @@ class Calculator(tk.Tk):
             "Mayor Perks": {"\n> ": list(self.md.mayor_perks.keys())},
             "Leveling pet: ": {
                 "%": [["levelingpet_rarity", "levelingpet"]],
-                "\n> ": ["taming", "falcon_attribute", "pet_exp_boost", "beastmaster", "toucan_attribute", "expshareitem"],
+                "\n> ": ["pet_growth", "falcon_attribute", "pet_exp_boost", "taming", "toucan_attribute", "expshareitem"],
                 "%\n> Exp Share Pets: ": [["expsharepet_rarity", "expsharepet"], ["expsharepetslot2_rarity", "expsharepetslot2"], ["expsharepetslot3_rarity", "expsharepetslot3"]]
             },
             "used_pet_prices": None,
@@ -700,6 +710,7 @@ class Calculator(tk.Tk):
             template = self.md.crystal_and_pet(self.minion.parsing_function(self.minion.get_ui(True)))
         else:
             template = templateList[template_name]
+        self.huim.shorthand_number_outputs = False
         for var_key, val in template.items():
             if var_key == "force_switch_on":
                 if type(val) is str:
@@ -716,6 +727,7 @@ class Calculator(tk.Tk):
                     self.var_dict[var_key].command()
                 else:
                     self.var_dict[var_key].command(val)
+        self.huim.shorthand_number_outputs = self.number_shorthand.get()
         return
 
     def data_to_text(self, var_key, calculation_data, output_switches, display=True, newline=False, markdown=True):
@@ -870,6 +882,7 @@ class Calculator(tk.Tk):
 
         """
         setup_id = str(self.md.active_data_version) + "!"
+        self.huim.shorthand_number_outputs = False
         for var_key in self.md.id_order:
             if var_key not in setup_data:
                 self.huim.logger.warning(f"{var_key} key not in setup_data, assuming default value")
@@ -887,6 +900,7 @@ class Calculator(tk.Tk):
             else:
                 index = var_options.index(val)
                 setup_id += chr(48 + index)
+        self.huim.shorthand_number_outputs = self.number_shorthand.get()
         return setup_id
 
     def decode_id(self, setup_id):
@@ -1145,8 +1159,7 @@ class Calculator(tk.Tk):
             Actions per harvest.
         """
         actions_per_harvest = 2
-        if minion in ["FISHING_MINION", "SPONGE_MINION"]:
-            # only has harvests actions
+        if self.md.has_data_tag(minion, "only_harvests"):
             actions_per_harvest = 1
         if afk_toggle:
             if minion in ["PUMPKIN_MINION", "MELON_MINION"]:
@@ -1190,7 +1203,7 @@ class Calculator(tk.Tk):
         if self.md.has_data_tag(minion, "wood_minion"):
             if afk_toggle:
                 # chopped trees have 4 blocks of wood, unknown why offline gives 3
-                self.add_replacing_effect(upgrade_effects["replacing"], {
+                self.add_replacing_effect(upgrade_effects["loot_table_change"], {
                     "LOG": {"LOG": 4 / 3},
                     "LOG:1": {"LOG:1": 4 / 3},
                     "LOG:2": {"LOG:2": 4 / 3},
@@ -1201,15 +1214,19 @@ class Calculator(tk.Tk):
         elif minion == "GRAVEL_MINION":
             if not afk_toggle:
                 # vanilla minecraft chance for gravel to become flint does not happen offline
-                self.add_replacing_effect(upgrade_effects["replacing"], {"FLINT": {"GRAVEL": 1}}, True)
-        elif minion == "SHEEP_MINION":
-            if "ENCHANTED_SHEARS" in upgrade_ids:
+                self.add_replacing_effect(upgrade_effects["loot_table_change"], {"FLINT": {"GRAVEL": 1}}, True)
+        elif minion == "SHEEP_MINION" and "ENCHANTED_SHEARS" in upgrade_ids:
+            if afk_toggle:
                 # Enchanted shears remove base drops in exchange for upgrade drops
-                self.add_replacing_effect(upgrade_effects["replacing"], {"WOOL": {"WOOL": 0}}, True)
+                self.add_replacing_effect(upgrade_effects["loot_table_change"], {"WOOL": {"WOOL": 0}}, True)
+            else:
+                # Enchanted shears doubles base drops
+                del upgrade_effects["adding"]["ENCHANTED_SHEARS"]
+                self.add_replacing_effect(upgrade_effects["replacing"], {"WOOL": {"WOOL": 2}}, True)
         elif minion == "FLOWER_MINION":
             if afk_toggle and setup_data["special_layout"] and "THORNY_VINES" not in upgrade_ids:
                 # tall flowers blocked by low ceiling
-                self.add_replacing_effect(upgrade_effects["replacing"], {
+                self.add_replacing_effect(upgrade_effects["loot_table_change"], {
                     "RED_ROSE:1": {"RED_ROSE:1": 11 / 8},
                     "RED_ROSE:2": {"RED_ROSE:2": 11 / 8},
                     "RED_ROSE:3": {"RED_ROSE:3": 11 / 8},
@@ -1222,9 +1239,9 @@ class Calculator(tk.Tk):
                     "DOUBLE_PLANT:4": {},
                     "DOUBLE_PLANT:5": {}
                 }, True)
-        elif self.md.has_data_tag(minion, "slayer_minion"):
+        elif "SLAYER_PROMOTION" in upgrade_ids:
             self.add_replacing_effect(upgrade_effects["replacing"], {
-                "SLAYER_TOKEN_DROP": self.md.get_data(f"SLAYER_TOKEN_DROP.conditional_replacements.{minion}", {"SLAYER_TOKEN_DROP": 1})
+                "SLAYER_TOKEN_DROP": self.md.get_data(f"SLAYER_TOKEN_DROP.conditional_replacements.{minion}", {})
             })
         return
 
@@ -1345,6 +1362,7 @@ class Calculator(tk.Tk):
         """
         upgrade_effects = {
             "replacing": {},  # old item: {new item: ratio = (new item / old item)}, or {} (empty dict) to remove old item
+            "loot_table_change": {},  # old item: {new item: ratio = (new item / old item)}, or {} (empty dict) to remove old item
             "spreading": {},  # item: average per drop
             "adding": {},  # "ID": {item: amount}
             "cooldown": {},  # "ID": {items: {item: amount}, online_cooldown: seconds, offline_cooldown: seconds}
@@ -1359,8 +1377,8 @@ class Calculator(tk.Tk):
             if "upgrade_effects" not in self.md.calculator_data[upgrade]:
                 continue
             for effect_type, upgrade_effect_data in self.md.calculator_data[upgrade]["upgrade_effects"].items():
-                if "replacing" == effect_type:
-                    upgrade_effects["replacing"].update(upgrade_effect_data)
+                if effect_type in ["replacing", "loot_table_change"]:
+                    upgrade_effects[effect_type].update(upgrade_effect_data)
                 elif "spreading" == effect_type:
                     for item, amount in upgrade_effect_data.items():
                         upgrade_effects["spreading"][item] = amount
@@ -1371,13 +1389,17 @@ class Calculator(tk.Tk):
                     upgrade_effects[effect_type][upgrade] = upgrade_effect_data
         return upgrade_ids, upgrade_effects
 
-    def add_replacing_effect(self, replacing_info, new_effect, priority=False):
+    def add_replacing_effect(self, replacing_info, new_effect, priority=False, return_result=False):
         if priority:
             first_effect = new_effect
             second_effect = replacing_info
         else:
             first_effect = replacing_info
             second_effect = new_effect
+        if first_effect is None:
+            first_effect = {}
+        if second_effect is None:
+            second_effect = {}
 
         combined_effect = {**second_effect}
         for first_input, first_outputs in first_effect.items():
@@ -1388,8 +1410,11 @@ class Calculator(tk.Tk):
                         combined_effect[first_input][second_output] = first_ratio * second_ratio
                 else:
                     combined_effect[first_input][first_output] = first_ratio
-        replacing_info.update(combined_effect)
-        return 
+        if return_result:
+            return combined_effect
+        else:
+            replacing_info.update(combined_effect)
+            return 
 
     def add_drops(self, item, amount, drops_list, spreading_info=None, replacing_info=None):
         """
@@ -1423,8 +1448,9 @@ class Calculator(tk.Tk):
         :param harvests_per_time: float, amount of harvests between empties
         :param drop_multiplier: float, total drop multiplier
         """
+        combined_replacing_effect = self.add_replacing_effect(upgrade_effects["replacing"], upgrade_effects["loot_table_change"], True, True)
         for item, amount in self.md.calculator_data[minion]["drops"].items():
-            self.add_drops(item, harvests_per_time * amount * drop_multiplier, drops_list, upgrade_effects["spreading"], upgrade_effects["replacing"])
+            self.add_drops(item, harvests_per_time * amount * drop_multiplier, drops_list, upgrade_effects["spreading"], combined_replacing_effect)
         return
 
     def get_upgrade_drops(self, drops_list, upgrade_effects, minion, minion_tier, drop_multiplier, upgrade_ids, harvests_per_time, afk_toggle, empty_time_seconds, seconds_per_action, setup_data):
@@ -1443,6 +1469,27 @@ class Calculator(tk.Tk):
         :param seconds_per_action: float, seconds per minion action
         :param setup_data: dict, needed setup data: setup data for self.get_mayor_boosts
         """
+        if "LAZULIAN_BRAIN" in upgrade_ids:
+            if afk_toggle:
+                # spreadings do not trigger from removed drops, so remove them too
+                self.get_base_drops(drops_list, upgrade_effects, minion, - harvests_per_time / 2, drop_multiplier)
+            else:
+                # spreadings do trigger from removed drops, so dont remove them
+                self.get_base_drops(drops_list, {"spreading": None, "replacing": upgrade_effects["replacing"], "loot_table_change": upgrade_effects["loot_table_change"]}, minion, - harvests_per_time / 2, drop_multiplier)
+            # gives xp for the non-replaced base drops, loot table changes still apply
+            removed_base_drops = {}
+            self.get_base_drops(removed_base_drops, {"spreading": None, "replacing": None, "loot_table_change": upgrade_effects["loot_table_change"]}, minion, harvests_per_time / 2, drop_multiplier)
+            removed_xp = self.get_skill_xp(removed_base_drops, {"combat_wisdom": 0, "mining_wisdom": 0, "farming_wisdom": 0, "fishing_wisdom": 0, "foraging_wisdom": 0, "alchemy_wisdom": 0, "custom_upgrade_toggle": False})
+            skill_items = {
+                "combat": "COMBAT_XP",
+                "farming": "FARMING_XP",
+                "fishing": "FISHING_XP",
+                "mining": "MINING_XP",
+                "foraging": "FORAGING_XP",
+                "alchemy": "ALCHEMY_XP"
+            }
+            for skill, amount in removed_xp.items():
+                drops_list[skill_items[skill]] = 2 * amount
         for upgrade, effect_data in upgrade_effects["adding"].items():
             # adding upgrades are like Corrupt Soils
             specific_multiplier = 1
@@ -1507,13 +1554,26 @@ class Calculator(tk.Tk):
         amount_per = distillate_data[1]
         distillate_chance = self.md.get_data("INFERNO_FUEL.data.distillate_chance")
         distillate_harvests = harvests_per_time * distillate_chance
+        lazulian_multiplier = 1
+        if "LAZULIAN_BRAIN" in upgrade_ids:
+            if afk_toggle:
+                # While online, Lazulian Brain only reduces base drops
+                lazulian_multiplier = 0.5
+            else:
+                # While offline, Lazulian Brain reduces both base and distillate drops
+                distillate_harvests *= 0.5
         if afk_toggle:
-            self.get_base_drops(drops_list, upgrade_effects, minion, - distillate_harvests, drop_multiplier)
+            # While online, spreading upgrades do not trigger from distillate harvests, so remove those too
+            self.get_base_drops(drops_list, upgrade_effects, minion, - distillate_harvests * lazulian_multiplier, drop_multiplier)
         else:
-            self.get_base_drops(drops_list, {"spreading": None, "replacing": upgrade_effects["replacing"]}, minion, - distillate_harvests, drop_multiplier)
-        if "SLAYER_PROMOTION" in upgrade_ids:
-            self.add_drops(distillate_item, drops_list["DERELICT_ASHE"] * distillate_chance * amount_per, drops_list)
-            self.add_drops("DERELICT_ASHE", - drops_list["DERELICT_ASHE"] * distillate_chance, drops_list)
+            # While online, spreading upgrades do trigger from base drops of distillate harvests, so do not remove those
+            self.get_base_drops(drops_list, {"spreading": None, "replacing": upgrade_effects["replacing"], "loot_table_change": upgrade_effects["loot_table_change"]},
+                                minion, - distillate_harvests * lazulian_multiplier, drop_multiplier)
+        if "SLAYER_PROMOTION" in upgrade_ids and self.md.has_data_tag(minion, "slayer_minion"):
+            # Drops from Slayer Promotion can be replaced by distillate drops
+            token_drop = list(self.md.get_data(f"SLAYER_TOKEN_DROP.conditional_replacements.{minion}").keys())[0]
+            self.add_drops(distillate_item, drops_list[token_drop] * distillate_chance * amount_per, drops_list)
+            self.add_drops(token_drop, - drops_list[token_drop] * distillate_chance, drops_list)
         self.add_drops(distillate_item, distillate_harvests * amount_per, drops_list)
 
         # Hypergolic drops
@@ -1610,8 +1670,12 @@ class Calculator(tk.Tk):
         :return used_storage_slots: used storage measured in slots
         """
         used_storage_slots = 0
-        for amount in drops_list.values():
-            used_storage_slots += math.ceil(amount / 64)  # hypixel does not care about smaller max stack sizes
+        for item, amount in drops_list.items():
+            stack_size = self.md.get_data(item + ".stack_size", 64)
+            if stack_size == 0:
+                used_storage_slots += 1
+            else:
+                used_storage_slots += math.ceil(amount / stack_size)
         return used_storage_slots
     
     def get_fill_time(self, minion, available_storage):
@@ -1682,7 +1746,7 @@ class Calculator(tk.Tk):
             price_ratio = 1
             if setup_data["sell_form"] != 0:
                 for compacted_tier in range(1, setup_data["sell_form"] + 1):
-                    if self.md.calculator_data[sell_itemtype]["compact_tier"] >= compacted_tier:
+                    if self.md.get_data(sell_itemtype + ".compact_tier", 0) >= compacted_tier:
                         continue
                     if "compacting" in self.md.calculator_data[sell_itemtype] and "compact" in self.md.calculator_data[sell_itemtype]["compacting"]:
                         compacting_data = self.md.calculator_data[sell_itemtype]["compacting"]["compact"]
@@ -1757,7 +1821,7 @@ class Calculator(tk.Tk):
             setup_notes["Over-compacting"] = ', '.join(over_compacting)
         return
 
-    def get_pet_xp_boosts(self, pet, xp_type, setup_data, exp_share=False):
+    def get_pet_xp_boosts(self, pet, xp_type, setup_data, exp_share=False, dragon_pet_avg=True):
         """
         Return pet xp boosts for a given skill xp type.
         All boosts except pet item are multiplied together before returning.
@@ -1770,9 +1834,12 @@ class Calculator(tk.Tk):
         xp_type : str
             Type of skill XP.
         setup_data : dict
-            needed setup data: taming, beastmaster, pet_exp_boost, PERK_PET_XP_BUFF, falcon_attribute
+            needed setup data if exp_share is True: taming, PERK_SHARING_IS_CARING, toucan_attribute, expshareitem
+            needed setup data if exp_share is False: pet_growth, pet_exp_boost, falcon_attribute
         exp_share : bool
             Toggle for if the xp is given through Exp Share. Default is False.
+        dragon_pet_avg : bool
+            Toggle for averaging the xp for dragon pets. Default is True.
 
         Returns
         -------
@@ -1782,28 +1849,40 @@ class Calculator(tk.Tk):
             pet xp boost of pet item
 
         """
-        pet_xp_boost = 1
-        if self.md.calculator_data[pet]["pet_type"] != "all" and self.md.calculator_data[pet]["pet_type"] != xp_type:
-            if xp_type in ["alchemy", "enchanting"]:
-                pet_xp_boost = 1 / 12
-            else:
-                pet_xp_boost = 1 / 3
-        if xp_type in ["fishing"]:
-            pet_xp_boost *= 1.5
+        base = 1
         if exp_share:
-            return pet_xp_boost
-        pet_xp_boost *= (1 + setup_data["taming"] / 100) * (1 + setup_data["beastmaster"] / 100)
-        if self.md.calculator_data[setup_data["pet_exp_boost"]]["exp_boost_type"] in [xp_type, "all"] and not self.md.has_data_tag(pet, "dragon_egg_pet"):
-            pet_item = 1 + self.md.calculator_data[setup_data["pet_exp_boost"]]["exp_boost_amount"] / 100
+            base = 0
+        pet_xp_boost_multiplicative = 1
+        if self.md.calculator_data[pet]["pet_type"] != "all" and self.md.calculator_data[pet]["pet_type"] != xp_type:
+            pet_xp_boost_multiplicative *= 1 / 3
+        if xp_type in ["fishing"]:
+            pet_xp_boost_multiplicative *= 1.5
+        if xp_type in ["alchemy", "enchanting"]:
+            pet_xp_boost_multiplicative *= 0.25
+
+        if exp_share:
+            pet_xp_boost_additive = 0.2 * setup_data["taming"] + 10 * setup_data["PERK_SHARING_IS_CARING"] + setup_data["toucan_attribute"]
         else:
-            pet_item = 1
-        if setup_data["PERK_PET_XP_BUFF"] == True:
-            pet_xp_boost *= 1.35
-        if pet == "PET_REINDEER":
-            pet_xp_boost *= 2
-        if xp_type in ["combat"] and setup_data["falcon_attribute"] != 0:
-            pet_xp_boost *= (1 + setup_data["falcon_attribute"] / 100)
-        return pet_xp_boost, pet_item
+            pet_xp_boost_additive = setup_data["pet_growth"]
+            if xp_type in ["combat"]:
+                pet_xp_boost_additive += setup_data["falcon_attribute"]
+
+        if exp_share and self.md.has_data_tag(pet, "dragon_pet") and pet_xp_boost_additive == 0:
+            # Cannot apply pet item, so if no other exp share, dragon pets cannot level up
+            return 0
+
+        pet_item = 0
+        if not self.md.has_data_tag(pet, "dragon_egg_pet"):
+            if exp_share:
+                pet_item = 15 * setup_data["expshareitem"]  # TODO: put 15 in calculator data
+            elif self.md.calculator_data[setup_data["pet_exp_boost"]]["exp_boost_type"] in [xp_type, "all"]:
+                pet_item = self.md.calculator_data[setup_data["pet_exp_boost"]]["exp_boost_amount"]
+
+        if self.md.has_data_tag(pet, "dragon_pet") and dragon_pet_avg:
+            dragon_pet_xp_lvl_200 = self.md.calculator_data["DRAGON"]["max_lvl_pet_xp_amount"]
+            dragon_pet_xp_lvl_100 = self.md.calculator_data["LEGENDARY"]["max_lvl_pet_xp_amount"]
+            pet_xp_boost_multiplicative *= dragon_pet_xp_lvl_200 / (dragon_pet_xp_lvl_200 + dragon_pet_xp_lvl_100 * (pet_item / (100 * base + pet_xp_boost_additive)))
+        return pet_xp_boost_multiplicative * (base + (pet_xp_boost_additive + pet_item) / 100)
 
     def get_pets_levelled(self, skill_xp, setup_data):
         """
@@ -1829,37 +1908,22 @@ class Calculator(tk.Tk):
 
         # Main pet
         main_pet_xp = setup_pets["levelingpet"]["pet_xp"]
-        dragon_pet_multiplier = lambda pet_item: 1
-        dragon_pet_xp_lvl_200 = self.md.calculator_data["DRAGON"]["max_lvl_pet_xp_amount"]
-        dragon_pet_xp_lvl_100 = self.md.calculator_data["LEGENDARY"]["max_lvl_pet_xp_amount"]
-        if self.md.has_data_tag(main_pet, "dragon_pet"):
-            dragon_pet_multiplier = lambda pet_item: dragon_pet_xp_lvl_200 / ( dragon_pet_xp_lvl_200 + dragon_pet_xp_lvl_100 * (pet_item - 1))
         for skill, amount in skill_xp.items():
-            pet_xp_boost, xp_boost_pet_item = self.get_pet_xp_boosts(main_pet, skill, setup_data)
-            main_pet_xp[skill] = amount * pet_xp_boost * xp_boost_pet_item * dragon_pet_multiplier(xp_boost_pet_item)
+            main_pet_xp[skill] = amount * self.get_pet_xp_boosts(main_pet, skill, setup_data, False)
 
         # Exp Share
-        exp_share_boost = 0.2 * setup_data["taming"] + 10 * setup_data["PERK_SHARING_IS_CARING"] + setup_data["toucan_attribute"]
-        exp_share_item = 15 * setup_data["expshareitem"]
         for pet_slot, pet_info in setup_pets.items():
             if pet_slot == "levelingpet":
                 continue
-            exp_share_pet = pet_info["pet"]
-            dragon_pet_multiplier = 1
-            if self.md.has_data_tag(exp_share_pet, "dragon_pet"):
-                if exp_share_boost == 0:
-                    continue
-                dragon_pet_multiplier = dragon_pet_xp_lvl_200 / ( dragon_pet_xp_lvl_200 + dragon_pet_xp_lvl_100 * (exp_share_item / exp_share_boost))
             for skill, amount in main_pet_xp.items():
-                pet_xp_boost = self.get_pet_xp_boosts(exp_share_pet, skill, setup_data, True)
-                pet_info["pet_xp"]["exp_share"] += amount * ((exp_share_boost + exp_share_item * (not self.md.has_data_tag(exp_share_pet, "dragon_egg_pet"))) / 100) * pet_xp_boost * dragon_pet_multiplier
+                pet_info["pet_xp"]["exp_share"] += amount * self.get_pet_xp_boosts(pet_info["pet"], skill, setup_data, True)
 
         # Calculate levelled pets
         for pet_slot, pet_info in setup_pets.items():
             if self.md.has_data_tag(pet_info["pet"], "dragon_pet"):
-                max_lvl_pet_xp = dragon_pet_xp_lvl_200
+                max_lvl_pet_xp = self.md.calculator_data["DRAGON"]["max_lvl_pet_xp_amount"]
             elif self.md.has_data_tag(pet_info["pet"], "hatched_dragon_pet"):
-                max_lvl_pet_xp = dragon_pet_xp_lvl_200 - dragon_pet_xp_lvl_100
+                max_lvl_pet_xp = self.md.calculator_data["DRAGON"]["max_lvl_pet_xp_amount"] - self.md.calculator_data["LEGENDARY"]["max_lvl_pet_xp_amount"]
             else:
                 max_lvl_pet_xp = self.md.calculator_data[pet_info["rarity"]]["max_lvl_pet_xp_amount"]
             pet_info["levelled_pets"] = sum(pet_info["pet_xp"].values()) / max_lvl_pet_xp
