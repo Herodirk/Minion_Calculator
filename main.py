@@ -107,7 +107,7 @@ templateList = {
         "alchemy_wisdom": 54.5,  # Witch's Artifact (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Spider Slayer VIII (5)
         "force_switch_on": "wisdom_inputs"
     },
-    "Full Coop Wisdom": {  # effective wisdom of 8 players, for each player same sources as above, but no tools, armor or equipment. Calculates as `8 * (1 + W / 100) = (1 + (700 + 8 * W) / 100)`
+    "Full Coop Wisdom": {  # effective wisdom of 8 players, for each player same sources as above, but no tools, armor or equipment. Calculated as `8 * (1 + W / 100) = (1 + (700 + 8 * W) / 100)`
         "mining_wisdom": 1268,  # Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Cavern Wisdom (6.5), Seasoned Mineman (15)
         "combat_wisdom": 1600,  # Hunter Ring (5), Abicase (1.5), Bubba Blister (2), cookie (25), god pot (30), Celestial Mason Jar (3), Veteran (10), unique slayer tier kills (6 + 6 + 6 + 12 + 6)
         "farming_wisdom": 1684,  # Agarimoo Artifact (1), Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Very Moldy Bread (30 + 5), Garden Wisdom (6.5), Sowledge Chip (30), Fruit Bowl (1)
@@ -118,7 +118,7 @@ templateList = {
     },
     "Combat Pet Leveling": {
         "expshareitem": True,
-        "pet_growth": 77,
+        "pet_growth": 77,  # Taming (60), Pet Growth Potion (10), Beastmaster Crest (5), Jacobus Register (1), Streamer's Century Cake (1)
         "taming": 60,
         "falcon_attribute": 10,
         "pet_exp_boost": "PET_ITEM_COMBAT_SKILL_BOOST_EPIC",
@@ -131,7 +131,7 @@ templateList = {
         "pet_exp_boost": "PET_ITEM_FARMING_SKILL_BOOST_EPIC",
         "toucan_attribute": 10,
         "PERK_SHARING_IS_CARING": True,
-        "pet_growth": 102,
+        "pet_growth": 102,  # Taming (60), Diana (25), Pet Growth Potion (10), Beastmaster Crest (5), Jacobus Register (1), Streamer's Century Cake (1)
         "force_switch_on": ["pet_leveling", "mayor_perk_inputs"]
     },
     "Maxed Inferno Minion": {
@@ -1306,7 +1306,7 @@ class Calculator(tk.Tk):
             timeratio = scaled_time_seconds / empty_time_seconds
         return empty_time_seconds, timeratio, empty_time, scaled_time
 
-    def get_harvests_per_time(self, empty_time_seconds, actions_per_harvest, seconds_per_action, afk_toggle, drop_multiplier, setup_data):
+    def get_harvests_per_time(self, empty_time_seconds, actions_per_harvest, seconds_per_action, setup_data):
         """
         Calculates the amount of harvests in the inputted empty_time.
 
@@ -1334,12 +1334,7 @@ class Calculator(tk.Tk):
             harvests_per_time = setup_data["empty_time_amount"]
         else:
             harvests_per_time = empty_time_seconds / (actions_per_harvest * seconds_per_action)
-        
-        # drop multiplier online/offline mode
-        if not afk_toggle:
-            harvests_per_time *= drop_multiplier
-            drop_multiplier = 1
-        return harvests_per_time, drop_multiplier
+        return harvests_per_time
 
     def get_upgrade_info(self, minion_fuel_id, drops_list, setup_data):
         """
@@ -1368,7 +1363,8 @@ class Calculator(tk.Tk):
             "cooldown": {},  # "ID": {items: {item: amount}, online_cooldown: seconds, offline_cooldown: seconds}
             "speed_bonus": {},  # "ID": {amount: +%, affected_minions: [affected minion tags and IDs]}
             "compacting": {},  # "ID": {item: compacting recipes}
-            "expanding": 0
+            "expanding": 0,
+            "lazulian_brain": 0
         }
         upgrade_ids = [minion_fuel_id, setup_data["upgrade1"], setup_data["upgrade2"]]
         if setup_data["custom_upgrade_toggle"]:
@@ -1383,7 +1379,7 @@ class Calculator(tk.Tk):
                     for item, amount in upgrade_effect_data.items():
                         upgrade_effects["spreading"][item] = amount
                         drops_list[item] = 0
-                elif "expanding" == effect_type:
+                elif effect_type in ["expanding", "lazulian_brain"]:
                     upgrade_effects[effect_type] += upgrade_effect_data
                 else:
                     upgrade_effects[effect_type][upgrade] = upgrade_effect_data
@@ -1470,15 +1466,17 @@ class Calculator(tk.Tk):
         :param setup_data: dict, needed setup data: setup data for self.get_mayor_boosts
         """
         if "LAZULIAN_BRAIN" in upgrade_ids:
+            lazulian_brain_amount = upgrade_effects["lazulian_brain"]
+            removed_harvests = harvests_per_time * (0.5 * lazulian_brain_amount)
             if afk_toggle:
                 # spreadings do not trigger from removed drops, so remove them too
-                self.get_base_drops(drops_list, upgrade_effects, minion, - harvests_per_time / 2, drop_multiplier)
+                self.get_base_drops(drops_list, upgrade_effects, minion, - removed_harvests, drop_multiplier)
             else:
                 # spreadings do trigger from removed drops, so dont remove them
-                self.get_base_drops(drops_list, {"spreading": None, "replacing": upgrade_effects["replacing"], "loot_table_change": upgrade_effects["loot_table_change"]}, minion, - harvests_per_time / 2, drop_multiplier)
+                self.get_base_drops(drops_list, {"spreading": None, "replacing": upgrade_effects["replacing"], "loot_table_change": upgrade_effects["loot_table_change"]}, minion, - removed_harvests, drop_multiplier)
             # gives xp for the non-replaced base drops, loot table changes still apply
             removed_base_drops = {}
-            self.get_base_drops(removed_base_drops, {"spreading": None, "replacing": None, "loot_table_change": upgrade_effects["loot_table_change"]}, minion, harvests_per_time / 2, drop_multiplier)
+            self.get_base_drops(removed_base_drops, {"spreading": None, "replacing": None, "loot_table_change": upgrade_effects["loot_table_change"]}, minion, removed_harvests, drop_multiplier)
             removed_xp = self.get_skill_xp(removed_base_drops, {"combat_wisdom": 0, "mining_wisdom": 0, "farming_wisdom": 0, "fishing_wisdom": 0, "foraging_wisdom": 0, "alchemy_wisdom": 0, "custom_upgrade_toggle": False})
             skill_items = {
                 "combat": "COMBAT_XP",
@@ -1489,7 +1487,7 @@ class Calculator(tk.Tk):
                 "alchemy": "ALCHEMY_XP"
             }
             for skill, amount in removed_xp.items():
-                drops_list[skill_items[skill]] = 2 * amount
+                drops_list[skill_items[skill]] = (1 + lazulian_brain_amount) * amount
         for upgrade, effect_data in upgrade_effects["adding"].items():
             # adding upgrades are like Corrupt Soils
             specific_multiplier = 1
@@ -1633,7 +1631,7 @@ class Calculator(tk.Tk):
                 compactables.append(compacted_name)
         return compacted_items
 
-    def get_compacted_drops(self, drops_list, upgrade_effects):
+    def get_compacted_drops(self, drops_list, upgrade_effects, afk_toggle):
         """
         Gets compacted drops, returns a list of all compacted items
         
@@ -1642,8 +1640,14 @@ class Calculator(tk.Tk):
         :return compacted_items: list, IDs of items that got compacted
         """
         compacted_items = []
-        for compacting_list in upgrade_effects["compacting"].values():
-            compacted_items.extend(self.apply_compactor(drops_list, compacting_list))
+        if afk_toggle:
+            compactor_loop = ["COMPACTOR", "SUPER_COMPACTOR_3000", "DWARVEN_COMPACTOR"]
+        else:
+            compactor_loop = ["SUPER_COMPACTOR_3000", "DWARVEN_COMPACTOR", "COMPACTOR"]
+        for compactor in compactor_loop:
+            if compactor not in upgrade_effects["compacting"]:
+                continue
+            compacted_items.extend(self.apply_compactor(drops_list, upgrade_effects["compacting"][compactor]))
         return compacted_items
 
     def get_available_storage(self, minion, minion_tier, setup_data):
@@ -2165,6 +2169,7 @@ class Calculator(tk.Tk):
         # create shared lists
         setup_notes = {}
         drops_list = {}
+        outputs = {}
 
         if setup_data["custom_upgrade_toggle"]:
             setup_notes["Custom Inputs"] = "Custom Upgrade is active"
@@ -2199,10 +2204,15 @@ class Calculator(tk.Tk):
 
         # time calculations
         empty_time_seconds, timeratio, empty_time, scaled_time = self.get_time_constants(seconds_per_action, actions_per_harvest, setup_data)
-        
+
         # harvests per time
-        harvests_per_time, drop_multiplier = self.get_harvests_per_time(empty_time_seconds, actions_per_harvest, seconds_per_action, afk_toggle, drop_multiplier, setup_data)
-        
+        harvests_per_time = self.get_harvests_per_time(empty_time_seconds, actions_per_harvest, seconds_per_action, setup_data)
+        outputs["harvests"] = minion_amount * harvests_per_time
+        # drop multiplier online/offline mode
+        if not afk_toggle:
+            harvests_per_time *= drop_multiplier
+            drop_multiplier = 1
+
         # base drops
         self.get_base_drops(drops_list, upgrade_effects, minion_type, harvests_per_time, drop_multiplier)
 
@@ -2213,7 +2223,7 @@ class Calculator(tk.Tk):
         self.get_inferno_drops(drops_list, upgrades, upgrade_effects, minion_type, minion_tier, minion_fuel, drop_multiplier, harvests_per_time, empty_time_seconds, afk_toggle, setup_data)
 
         # Apply compactors
-        compacted_items = self.get_compacted_drops(drops_list, upgrade_effects)
+        compacted_items = self.get_compacted_drops(drops_list, upgrade_effects, afk_toggle)
 
         # storage calculations
         available_storage = self.get_available_storage(minion_type, minion_tier, setup_data)
@@ -2256,10 +2266,9 @@ class Calculator(tk.Tk):
             setup_notes.update(self.md.calculator_data[minion_type]["notes"])
 
         # collect outputs
-        outputs = {
+        outputs.update({
             "pet_profit": pet_profit,
             "pet_cost": pet_cost,
-            "harvests": minion_amount * harvests_per_time,
             "itemtype_profit": per_item_profit,
             "items": drops_list,
             "collections": collections,
@@ -2270,7 +2279,7 @@ class Calculator(tk.Tk):
             "fuelamount": needed_fuel,
             "pets_levelled": {pet_slot: setup_pets[pet_slot]["levelled_pets"] for pet_slot in setup_pets.keys()},
             "time_seconds": empty_time_seconds
-        }
+        })
 
         self.huim.deepmultiply(outputs, timeratio)
         outputs["fuelamount"] = math.ceil(outputs["fuelamount"] / minion_amount) * minion_amount

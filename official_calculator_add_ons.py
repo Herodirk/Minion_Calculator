@@ -47,14 +47,6 @@ class Calc_add_ons():
             "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
             }, lambda results: self.collection_maxing(results))
         self.calc.huim.new_edit_vars("partial_setup_cost", {setup_part_key: {"dtype": bool, "display": setup_part_display, "initial": True, "options": None} for setup_part_key, setup_part_display in {"minion": "Minion", "fuel": "Fuel", "hopper": "Hopper", "upgrade1": "Upgrade 1", "upgrade2": "Upgrade 2", "infusion": "Infusion", "free_will": "Free Will", "chest": "Chest", "beacon": "Beacon", "crystal": "Crystal", "postcard": "Postcard", "potato_accessory": "Potato Accessory","pet_exp_boost": "Pet EXP Boost","expshareitem": "EXP Share Item","toucan_attribute": "Toucan Shards","falcon_attribute": "Falcon Shards"}.items()}, lambda results: self.partial_setup_cost(results))
-        self.calc.huim.new_edit_vars("wisp_levelling", {
-            "gabagool_tier": {"dtype": str, "display": "Gabagool Tier", "initial": "Crude Gabagool", "options": ["Crude Gabagool", "Fuel Gabagool", "Heavy Gabagool", "Hypergolic Gabagool"]},
-            "wisp_pet": {"dtype": str, "display": "Wisp Pet", "initial": "Subzero Wisp", "options": ["Droplet Wisp", "Frost Wisp", "Glacial Wisp", "Subzero Wisp"]},
-            "pet_item": {"dtype": str, "display": "Pet Item", "initial": "All Skills Exp Super-Boost", "options": ["None", "All Skills Exp Boost", "All Skills Exp Super-Boost"]},
-            "pet_growth": {"dtype": float, "display": "Pet Growth", "initial": 0, "options": None},
-            "battle_experience": {"dtype": int, "display": "Battle Experience", "initial": 10, "options": self.calc.md.input_options["attribute"]},
-            "blaze_slayer": {"dtype": bool, "display": "Blaze Slayer 8", "initial": False, "options": None},
-            }, self.wisp_levelling)
         self.calc.huim.new_edit_vars("calculator_data_debug", {"data_loc": {"dtype": str, "display": "Data Location", "initial": "COBBLESTONE.prices.npc", "options": None}}, self.calculator_data_debug)
         self.calc.huim.new_edit_vars("calculator_variables_debug", {"var_key": {"dtype": str, "display": "Variable Key", "initial": "minion", "options": None}}, self.calculator_variables_debug)
         self.calc.huim.new_edit_vars("manual_harvesting", {"magic_find": {"dtype": str, "display": "Magic Find", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number}}, self.manual_harvesting)
@@ -87,8 +79,6 @@ class Calc_add_ons():
             "Basic Minion Loop": {"function": self.basic_minion_loop_inputs, "auto_run": "replace"},
             "Bad Luck Inferno": {"function": self.bad_luck_inferno, "auto_run": "post"},
             "Inferno Minion Loop": {"function": self.inferno_minion_loop_inputs, "auto_run": "replace"},
-            "Exact Pet Levelling": {"function": self.exact_pet_levelling_inputs, "auto_run": "post"},
-            # "Wisp Pet Levelling": {"function": self.wisp_levelling_inputs, "auto_run": "post"},
             "Collection Maxing": {"function": self.collection_maxing_inputs, "auto_run": "replace"},
             "Manual Harvesting": {"function": self.manual_harvesting_inputs, "auto_run": "replace"},
             # "Old Corrupted Frags": {"function": self.old_corrupted_frags, "auto_run": "post"},
@@ -117,48 +107,6 @@ class Calc_add_ons():
             return
         profit = self.calc.total_profit.get()
         self.calc.collect_add_on_output("Old Enchanted Hopper profit", f"{self.calc.huim.format_number_to_string(profit * (9 / 7))}")
-        return
-
-    def wisp_levelling_inputs(self):
-        # This Add-on is inactive, it works but is missing a lot of logic
-        outputs = self.calc.huim.mass_get(["items"])
-        if "CRUDE_GABAGOOL" not in outputs["items"] and "VERY_CRUDE_GABAGOOL" not in outputs["items"]:
-            self.calc.collect_add_on_output("Wisp Pet Levelling", "No Gabagool found")
-            return
-        self.calc.huim.edit_vars("wisp_levelling")
-        return
-
-    def wisp_levelling(self, results):
-        setup_data = self.calc.huim.mass_get(self.calc.md.id_order)
-        outputs = self.calc.huim.mass_get(["items"])
-        gabagool_tier = { "Crude Gabagool": "CRUDE_GABAGOOL", "Fuel Gabagool": "FUEL_GABAGOOL", "Heavy Gabagool": "HEAVY_GABAGOOL", "Hypergolic Gabagool": "HYPERGOLIC_GABAGOOL" }[results["gabagool_tier"]]
-        wisp_pet = { "Droplet Wisp": "PET_DROPLET_WISP", "Frost Wisp": "PET_FROST_WISP", "Glacial Wisp": "PET_GLACIAL_WISP", "Subzero Wisp": "PET_SUBZERO_WISP" }[results["wisp_pet"]]
-        pet_item = { "None": "NONE", "All Skills Exp Boost": "PET_ITEM_ALL_SKILLS_BOOST_COMMON", "All Skills Exp Super-Boost": "ALL_SKILLS_SUPER_BOOST" }[results["pet_item"]]
-
-        crude_gabagool_amount = outputs["items"]["CRUDE_GABAGOOL"] + 192 * outputs["items"]["VERY_CRUDE_GABAGOOL"]
-        base_xp_per_crude_gabagool = { "CRUDE_GABAGOOL": 100, "FUEL_GABAGOOL": 3200 / 24, "HEAVY_GABAGOOL": 102400 / 576, "HYPERGOLIC_GABAGOOL": 3276800 / 6912 }[gabagool_tier]
-        extra_cost_per_crude_gabagool = { "CRUDE_GABAGOOL": {}, "FUEL_GABAGOOL": { "ENCHANTED_COAL": 4 / 24, "ENCHANTED_SULPHUR": 0.25 / 24 }, "HEAVY_GABAGOOL": { "ENCHANTED_COAL": 100 / 576, "ENCHANTED_SULPHUR": 6.25 / 576 }, "HYPERGOLIC_GABAGOOL": { "ENCHANTED_COAL": 1204 / 6912, "ENCHANTED_SULPHUR": 75.25 / 6912 } }[gabagool_tier]
-
-        total_xp = base_xp_per_crude_gabagool * crude_gabagool_amount * (1 + results["pet_growth"] / 100) * (1 + results["battle_experience"] / 100)
-        if results["blaze_slayer"]:
-            total_xp *= 1.2
-        if pet_item != "NONE":
-            total_xp *= 1 + self.calc.md.calculator_data[pet_item]["exp_boost_amount"] / 100
-
-        pet_rarity = self.calc.md.calculator_data[wisp_pet]["pet_rarities"][0]
-        max_pet_xp = self.calc.md.calculator_data[pet_rarity]["max_lvl_pet_xp_amount"]
-        pets_levelled = total_xp / max_pet_xp
-
-        total_cost = 0
-        for item_id, per_gabagool_amount in extra_cost_per_crude_gabagool.items():
-            total_cost += crude_gabagool_amount * per_gabagool_amount * self.calc.get_price(item_id, setup_data, "buy", "bazaar")
-        self.calc.update_pet_price(wisp_pet, pet_rarity)
-        pet_price_max = self.calc.md.calculator_data[wisp_pet]["pet_prices"][pet_rarity]["max"]
-        pet_price_min = self.calc.md.calculator_data[wisp_pet]["pet_prices"][pet_rarity]["min"]
-        pet_profit = pets_levelled * (self.calc.apply_ah_tax(pet_price_max, setup_data) - pet_price_min)
-        used_prices = f"{self.calc.huim.format_number_to_string(pet_price_min, 3)} - {self.calc.huim.format_number_to_string(pet_price_max, 3)} (Taxed: {self.calc.huim.format_number_to_string(self.calc.apply_ah_tax(pet_price_max, setup_data), 3)})"
-
-        self.calc.collect_add_on_output("Wisp Pet Levelling", f"{self.calc.huim.format_number_to_string(pet_profit)} - {self.calc.huim.format_number_to_string(total_cost)} = {self.calc.huim.format_number_to_string(pet_profit - total_cost)}, Used Pet Prices: " + used_prices)
         return
 
     def dragon_source_prices(self):
@@ -304,9 +252,8 @@ class Calc_add_ons():
         if len(calculated_setup_profits) == 0:
             self.calc.collect_add_on_output("Basic Minion Loop", "No setups pass the cost filter")
             return
-        setup_data.update(self.calc.decode_id(outputs["calculated_ID"]))
-        setup_data.update(outputs)
-        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(setup_data["used_pet_prices"])
+        setup_data.update({var_key: (var_data if self.calc.var_dict[var_key].formatting_function is None else self.calc.var_dict[var_key].formatting_function(var_data)) for var_key, var_data in self.calc.decode_id(outputs["calculated_ID"]).items()})
+        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(outputs["used_pet_prices"])
         setup_data["bazaar_update_txt"] = self.calc.bazaar_update_txt.get()
         text_output_order = deepcopy(self.output_order_inputs)
         if auto_crystal:
@@ -380,9 +327,8 @@ class Calc_add_ons():
         if len(calculated_setup_bad_luck_profits) == 0:
             self.calc.collect_add_on_output("Inferno Minion Loop", "No setups pass the cost filter")
             return
-        setup_data.update(self.calc.decode_id(outputs["calculated_ID"]))
-        setup_data.update(outputs)
-        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(setup_data["used_pet_prices"])
+        setup_data.update({var_key: (var_data if self.calc.var_dict[var_key].formatting_function is None else self.calc.var_dict[var_key].formatting_function(var_data)) for var_key, var_data in self.calc.decode_id(outputs["calculated_ID"]).items()})
+        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(outputs["used_pet_prices"])
         setup_data["bazaar_update_txt"] = self.calc.bazaar_update_txt.get()
         output_str = self.calc.text_output(calculation_data=setup_data, output_switches={}, output_order=self.output_order_inputs, markdown=markdown_output, to_terminal=False)
         if markdown_output:
@@ -422,113 +368,6 @@ class Calc_add_ons():
         if extra_costs_string != "None":
             materials_string += ", " + extra_costs_string
         self.calc.collect_add_on_output("Minion Crafting Materials", materials_string)
-        return
-
-    def dragon_pet_xp(self, gained_xp, left_over_pet_xp, pet_xp_boost, xp_boost_pet_item):
-        """
-        Calculates the pet xp gain on the dragon pets.
-
-        Parameters
-        ----------
-        gained_xp : float
-            Gained skill xp of a specific type.
-        left_over_pet_xp : float
-            Left over pet xp on the pet before applying the gained skill xp.
-        pet_xp_boost : float
-            Combined pet xp boost multiplier without pet item.
-        xp_boost_pet_item : float
-            Pet xp boost multiplier from pet item.
-
-        Returns
-        -------
-        gained_pet_xp : float
-            Amount of pet xp gained after applying the gained skill xp.
-        left_over_pet_xp : float
-            Left over pet xp on the pet after applying the gained skill xp.
-
-        """
-        drag_lvl_100 = self.calc.md.calculator_data["LEGENDARY"]["max_lvl_pet_xp_amount"]
-        drag_lvl_200 = self.calc.md.calculator_data["DRAGON"]["max_lvl_pet_xp_amount"]
-        gained_pet_xp = 0.0
-        skill_xp_per_pet = (drag_lvl_200 + drag_lvl_100 * (xp_boost_pet_item - 1)) / (xp_boost_pet_item * pet_xp_boost)
-        gained_pet_xp = - left_over_pet_xp
-        if left_over_pet_xp <= drag_lvl_100:
-            gained_xp += left_over_pet_xp / pet_xp_boost
-        else:
-            gained_xp += (left_over_pet_xp + drag_lvl_100 * (xp_boost_pet_item - 1)) / (pet_xp_boost * xp_boost_pet_item)
-        gained_pet_xp += (gained_xp // skill_xp_per_pet) * drag_lvl_200
-        left_over_xp = gained_xp % skill_xp_per_pet
-        if left_over_xp <= drag_lvl_100 / pet_xp_boost:
-            left_over_pet_xp = left_over_xp * pet_xp_boost
-        else:
-            left_over_pet_xp = left_over_xp * pet_xp_boost * xp_boost_pet_item + drag_lvl_100 * (1 - xp_boost_pet_item)
-        gained_pet_xp += left_over_pet_xp
-        return gained_pet_xp, left_over_pet_xp
-
-    def exact_pet_levelling_inputs(self):
-        setup_data = self.calc.huim.mass_get(["PERK_SHARING_IS_CARING", "levelingpet", "levelingpet_rarity", "expsharepet", "expsharepetslot2", "expsharepetslot3", "expsharepet_rarity", "expsharepetslot2_rarity", "expsharepetslot3_rarity"])
-        if setup_data["levelingpet"] == "NONE":
-            self.calc.collect_add_on_output("Exact Pet Levelling", "No pet levelling active")
-            return
-        setup_pets = { "levelingpet": { "pet": setup_data["levelingpet"], "rarity": setup_data["levelingpet_rarity"], "pet_xp": {}, "levelled_pets": 0.0 } }
-        for var_key in ["expsharepet", "expsharepetslot2", "expsharepetslot3"]:
-            if setup_data[var_key] == "NONE" or (setup_data["PERK_SHARING_IS_CARING"] is False and var_key in ["expsharepetslot2", "expsharepetslot3"]):
-                continue
-            setup_pets[var_key] = { "pet": setup_data[var_key], "rarity": setup_data[var_key + "_rarity"], "pet_xp": { "exp_share": 0.0 }, "levelled_pets": 0.0 }
-        input_variables = {}
-        for pet_slot, pet_info in setup_pets.items():
-            input_variables[pet_slot + "_starting_pet_xp"] = {"dtype": float, "display": self.calc.md.get_display(pet_info["rarity"]) + " " + self.calc.md.get_display(pet_info["pet"]) + " starting pet xp", "initial": 0, "options": None}
-        if "exact_pet_levelling" in self.calc.huim.edit_vars_requests:
-            self.calc.huim.edit_vars_requests["exact_pet_levelling"]["frame"].destroy()
-        self.calc.huim.new_edit_vars("exact_pet_levelling", input_variables, lambda results, pet_data=setup_pets: self.exact_pet_levelling(results, pet_data))
-        self.calc.huim.edit_vars("exact_pet_levelling")
-        return
-
-    def exact_pet_levelling(self, results, setup_pets):
-        setup_data = self.calc.huim.mass_get(["PERK_SHARING_IS_CARING", "xp", "taming", "toucan_attribute", "expshareitem", "pet_exp_boost", "pet_growth", "falcon_attribute"])
-        skill_xp = setup_data["xp"]
-        main_pet = setup_pets["levelingpet"]["pet"]
-        main_pet_xp = setup_pets["levelingpet"]["pet_xp"]
-        if self.calc.md.has_data_tag(main_pet, "dragon_pet"):
-            left_over_pet_xp = results["levelingpet_starting_pet_xp"]
-            for skill, amount in skill_xp.items():
-                pet_xp_boost, xp_boost_pet_item = self.calc.get_pet_xp_boosts(main_pet, skill, setup_data)
-                main_pet_xp[skill], left_over_pet_xp = self.dragon_pet_xp(amount, left_over_pet_xp, pet_xp_boost, xp_boost_pet_item)
-        else:
-            for skill, amount in skill_xp.items():
-                pet_xp_boost, xp_boost_pet_item = self.calc.get_pet_xp_boosts(main_pet, skill, setup_data)
-                main_pet_xp[skill] = amount * pet_xp_boost * xp_boost_pet_item
-        exp_share_boost = 0.2 * setup_data["taming"] + 10 * setup_data["PERK_SHARING_IS_CARING"] + setup_data["toucan_attribute"]
-        exp_share_item = 15 * setup_data["expshareitem"]
-        for pet_slot, pet_info in setup_pets.items():
-            if pet_slot == "levelingpet":
-                continue
-            exp_share_pet = pet_info["pet"]
-            if self.calc.md.has_data_tag(exp_share_pet, "dragon_pet"):
-                if exp_share_boost == 0:
-                    continue
-                left_over_pet_xp = results[pet_slot + "_starting_pet_xp"]
-                for skill, amount in main_pet_xp.items():
-                    non_matching = self.calc.get_pet_xp_boosts(exp_share_pet, skill, setup_data, True)
-                    equiv_pet_xp_boost = non_matching * (exp_share_boost / 100)
-                    equiv_xp_boost_pet_item = 1 + exp_share_item / exp_share_boost
-                    gained_pet_xp, left_over_pet_xp = self.dragon_pet_xp(amount, left_over_pet_xp, equiv_pet_xp_boost, equiv_xp_boost_pet_item)
-                    pet_info["pet_xp"]["exp_share"] += gained_pet_xp
-            else:
-                for skill, amount in main_pet_xp.items():
-                    non_matching = self.calc.get_pet_xp_boosts(exp_share_pet, skill, setup_data, True)
-                    pet_info["pet_xp"]["exp_share"] += amount * ((exp_share_boost + exp_share_item * (not self.calc.md.has_data_tag(exp_share_pet, "dragon_egg_pet"))) / 100) * non_matching
-        for pet_slot, pet_info in setup_pets.items():
-            if self.calc.md.has_data_tag(pet_info["pet"], "dragon_pet"):
-                max_lvl_pet_xp = self.calc.md.calculator_data["DRAGON"]["max_lvl_pet_xp_amount"]
-            elif self.calc.md.has_data_tag(pet_info["pet"], "hatched_dragon_pet"):
-                max_lvl_pet_xp = self.calc.md.calculator_data["DRAGON"]["max_lvl_pet_xp_amount"] - self.calc.md.calculator_data["LEGENDARY"]["max_lvl_pet_xp_amount"]
-            else:
-                max_lvl_pet_xp = self.calc.md.calculator_data[pet_info["rarity"]]["max_lvl_pet_xp_amount"]
-            pets_levelled = (results[pet_slot + "_starting_pet_xp"] + sum(pet_info["pet_xp"].values())) / max_lvl_pet_xp
-            pet_info["levelled_pets"] = pets_levelled
-        output_string = ", ".join([f"{self.calc.huim.format_number_to_string(pet_info['levelled_pets'], 4)} {self.calc.md.get_display(pet_info["rarity"])} {self.calc.md.get_display(pet_info["pet"])}" for pet_info in setup_pets.values()])
-        self.calc.collect_add_on_output("Exact Pet Levelling", output_string)
         return
 
     def collection_maxing_inputs(self):
@@ -590,9 +429,8 @@ class Calc_add_ons():
         if len(calculated_collection_max_cost) == 0:
             self.calc.collect_add_on_output(display_name, "No setups pass the filters")
             return
-        setup_data.update(self.calc.decode_id(outputs["calculated_ID"]))
-        setup_data.update(outputs)
-        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(setup_data["used_pet_prices"])
+        setup_data.update({var_key: (var_data if self.calc.var_dict[var_key].formatting_function is None else self.calc.var_dict[var_key].formatting_function(var_data)) for var_key, var_data in self.calc.decode_id(outputs["calculated_ID"]).items()})
+        setup_data["used_pet_prices"] = self.calc.used_pet_prices.formatting_function(outputs["used_pet_prices"])
         setup_data["bazaar_update_txt"] = self.calc.bazaar_update_txt.get()
         if markdown_output:
             output_str = f"\n### {display_name} (Goal: `{self.calc.huim.format_number_to_string(collection_amount)}`)\nMinion: `{self.calc.md.get_display(setup_data["minion"])}`"
@@ -675,7 +513,7 @@ class Calc_add_ons():
         clock_override = False
         setup_data["enchanted_clock"] = False
 
-        if minion_type == "FISHING_MINION":
+        if self.md.has_data_tag(minion_type, "only_harvests"):
             self.calc.collect_add_on_output("Manual Harvesting", "Cannot manually harvest Fishing Minion")
             return
         
@@ -683,6 +521,7 @@ class Calc_add_ons():
         manual_harvesting_notes = [f"Magic Find: {magic_find}"]
         setup_notes = {}
         drops_list = {}
+        outputs = {}
         
         if setup_data["custom_upgrade_toggle"]:
             setup_notes["Custom Inputs"] = "Custom Upgrade is active"
@@ -716,7 +555,8 @@ class Calc_add_ons():
         empty_time_seconds, timeratio, empty_time_str, scaled_time_str = self.calc.get_time_constants(seconds_per_action, actions_per_harvest, setup_data)
 
         # harvests per time
-        harvests_per_time, drop_multiplier = self.calc.get_harvests_per_time(empty_time_seconds, actions_per_harvest, seconds_per_action, afk_toggle, drop_multiplier, setup_data)
+        harvests_per_time = self.calc.get_harvests_per_time(empty_time_seconds, actions_per_harvest, seconds_per_action, setup_data)
+        outputs["harvests"] = minion_amount * harvests_per_time
 
         # base drops
         self.calc.get_base_drops(drops_list, upgrade_effects, minion_type, harvests_per_time, drop_multiplier)
@@ -759,10 +599,9 @@ class Calc_add_ons():
             setup_notes.update(self.calc.md.calculator_data[minion_type]["notes"])
         
         # collect outputs
-        outputs = {
+        outputs.update({
             "pet_profit": pet_profit,
             "pet_cost": pet_cost,
-            "harvests": minion_amount * harvests_per_time,
             "itemtype_profit": per_item_profit,
             "items": drops_list,
             "collections": collections,
@@ -773,7 +612,7 @@ class Calc_add_ons():
             "fuelamount": needed_fuel,
             "pets_levelled": {pet_slot: setup_pets[pet_slot]["levelled_pets"] for pet_slot in setup_pets.keys()},
             "time_seconds": empty_time_seconds
-        }
+        })
         
         self.calc.huim.deepmultiply(outputs, timeratio)
         outputs["fuelamount"] = math.ceil(outputs["fuelamount"] / minion_amount) * minion_amount
