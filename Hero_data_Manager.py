@@ -7,6 +7,7 @@ Calculator Data includes:
 - Minion drops with xp amounts
 - Other minion related materials
 - Internal and external minion upgrades
+- Inferno fuel data
 - Pets and related items
 - Minions with speed, storage and upgrade costs
 - Mayors
@@ -14,15 +15,15 @@ Calculator Data includes:
 - Pet item replacement costs
 - Pet exp amounts for max level
 Other data points:
-- Inferno fuel data
 - Standard storage amounts
+- Standard collection amounts
 
 Custom Data:
 - Custom inputs:
     - Minion: base speeds, drops, storage
-    - Drops: xp, compacting, npc price
+    - Drops: xp, compacting, npc price, collection
     - Upgrade: speed bonus, drop multiplier, upgrade special (spreading, adding, cooldown)
-    - Levelling pet: type, max pet xp
+    - Levelling pet: type, max pet xp, lvl 1 and max lvl prices
 
 Bazaar and NPC price data from https://api.hypixel.net
 AH data from https://sky.coflnet.com/data
@@ -56,6 +57,7 @@ class H_data_M():
             "CUSTOM.compacting.compact.amount": 1,
             "CUSTOM.compacting.compact.per": 160,
             "CUSTOM.max_collection": 10000,
+            "CUSTOM.collection_amount": 1,
             "CUSTOM_BLOCK.prices.npc": 4,
             "CUSTOM_BLOCK.xp.alchemy": 0,
             "CUSTOM_BLOCK.xp.combat": 4,
@@ -65,6 +67,7 @@ class H_data_M():
             "CUSTOM_BLOCK.xp.mining": 0,
             "CUSTOM_BLOCK.compacting.compact.amount": 4,
             "CUSTOM_BLOCK.compacting.compact.per": 160,
+            "CUSTOM_BLOCK.collection_amount": 4,
             "ENCHANTED_CUSTOM.prices.npc": 160,
             "ENCHANTED_CUSTOM.xp.alchemy": 0,
             "ENCHANTED_CUSTOM.xp.combat": 160,
@@ -74,6 +77,7 @@ class H_data_M():
             "ENCHANTED_CUSTOM.xp.mining": 0,
             "ENCHANTED_CUSTOM.compacting.compact.amount": 1,
             "ENCHANTED_CUSTOM.compacting.compact.per": 160,
+            "ENCHANTED_CUSTOM.collection_amount": 160,
             "ENCHANTED_CUSTOM_BLOCK.prices.npc": 25600,
             "ENCHANTED_CUSTOM_BLOCK.xp.alchemy": 0,
             "ENCHANTED_CUSTOM_BLOCK.xp.combat": 25600,
@@ -81,6 +85,7 @@ class H_data_M():
             "ENCHANTED_CUSTOM_BLOCK.xp.fishing": 0,
             "ENCHANTED_CUSTOM_BLOCK.xp.foraging": 0,
             "ENCHANTED_CUSTOM_BLOCK.xp.mining": 0,
+            "ENCHANTED_CUSTOM_BLOCK.collection_amount": 25600,
             "CUSTOM_MINION.drops": { "CUSTOM": 1 },
             "CUSTOM_MINION.speed.1": 1,
             "CUSTOM_MINION.speed.2": 2,
@@ -138,6 +143,7 @@ class H_data_M():
                     "CUSTOM.compacting.block.amount": {"dtype": str, "display": "Custom Block amount from craft", "options": None, "parsing": self.huim.format_str_to_number},
                     "CUSTOM.compacting.compact.per": {"dtype": str, "display": "Base Custom per Enchanted Custom craft", "options": None, "parsing": self.huim.format_str_to_number},
                     "CUSTOM.compacting.compact.amount": {"dtype": str, "display": "Enchanted Custom amount from craft", "options": None, "parsing": self.huim.format_str_to_number},
+                    "CUSTOM.collection_amount": {"dtype": str, "display": "Base Custom Collection Amount", "options": None, "parsing": self.huim.format_str_to_number},
                     "CUSTOM.max_collection": {"dtype": str, "display": "Max Custom Collection", "options": None, "parsing": self.huim.format_str_to_number},
                 },
                 "Custom Block": {
@@ -150,6 +156,7 @@ class H_data_M():
                     "CUSTOM_BLOCK.xp.mining": {"dtype": str, "display": "Custom Block Mining XP", "options": None, "parsing": self.huim.format_str_to_number},
                     "CUSTOM_BLOCK.compacting.compact.per": {"dtype": str, "display": "Custom Block per Enchanted Custom craft", "options": None, "parsing": self.huim.format_str_to_number},
                     "CUSTOM_BLOCK.compacting.compact.amount": {"dtype": str, "display": "Enchanted Custom amount from craft", "options": None, "parsing": self.huim.format_str_to_number},
+                    "CUSTOM_BLOCK.collection_amount": {"dtype": str, "display": "Custom Block Collection Amount", "options": None, "parsing": self.huim.format_str_to_number},
                 },
                 "Enchanted Custom": {
                     "ENCHANTED_CUSTOM.prices.npc": {"dtype": str, "display": "Enchanted Custom NPC price", "options": None, "parsing": self.huim.format_str_to_number},
@@ -161,6 +168,7 @@ class H_data_M():
                     "ENCHANTED_CUSTOM.xp.mining": {"dtype": str, "display": "Enchanted Custom Mining XP", "options": None, "parsing": self.huim.format_str_to_number},
                     "ENCHANTED_CUSTOM.compacting.compact.per": {"dtype": str, "display": "Enchanted Custom per Enchanted Custom Block craft", "options": None, "parsing": self.huim.format_str_to_number},
                     "ENCHANTED_CUSTOM.compacting.compact.amount": {"dtype": str, "display": "Enchanted Custom Block amount from craft", "options": None, "parsing": self.huim.format_str_to_number},
+                    "ENCHANTED_CUSTOM.collection_amount": {"dtype": str, "display": "Enchanted Custom Collection Amount", "options": None, "parsing": self.huim.format_str_to_number},
                 },
                 "Enchanted Custom Block": {
                     "ENCHANTED_CUSTOM_BLOCK.prices.npc": {"dtype": str, "display": "Enchanted Custom Block NPC price", "options": None, "parsing": self.huim.format_str_to_number},
@@ -170,6 +178,7 @@ class H_data_M():
                     "ENCHANTED_CUSTOM_BLOCK.xp.fishing": {"dtype": str, "display": "Enchanted Custom Block Fishing XP", "options": None, "parsing": self.huim.format_str_to_number},
                     "ENCHANTED_CUSTOM_BLOCK.xp.foraging": {"dtype": str, "display": "Enchanted Custom Block Foraging XP", "options": None, "parsing": self.huim.format_str_to_number},
                     "ENCHANTED_CUSTOM_BLOCK.xp.mining": {"dtype": str, "display": "Enchanted Custom Block Mining XP", "options": None, "parsing": self.huim.format_str_to_number},
+                    "ENCHANTED_CUSTOM_BLOCK.collection_amount": {"dtype": str, "display": "Enchanted Custom Block Collection Amount", "options": None, "parsing": self.huim.format_str_to_number},
                 }
             },
             "Custom Minion": {
@@ -284,6 +293,7 @@ class H_data_M():
         self.id_order = self.huim.call_API(r"https://herodirk.github.io/minion/calculator/versions_api/" + str(version) + r"/id_order.json", "Herodirk Github ID Order")
         self.input_options = self.huim.call_API(r"https://herodirk.github.io/minion/calculator/versions_api/" + str(version) + r"/input_options.json", "Herodirk Github Input Options")
         self.calculator_data = self.huim.call_API(r"https://herodirk.github.io/minion/calculator/versions_api/" + str(version) + r"/calculator_data.json", "Herodirk Github Calculator Data")
+        self.templates = self.huim.call_API(r"https://herodirk.github.io/minion/calculator/versions_api/" + str(version) + r"/templates.json", "Herodirk Github Templates")
         self.huim.logger.debug("Static Calculator Data loaded")
         self.init_calculator_data()
         self.active_data_version = version
@@ -341,6 +351,7 @@ class H_data_M():
         self.id_order = self.huim.read_json(pathlib.Path("dev_data_version/id_order.json"))
         self.input_options = self.huim.read_json(pathlib.Path("dev_data_version/input_options.json"))
         self.calculator_data = self.huim.read_json(pathlib.Path("dev_data_version/calculator_data.json"))
+        self.templates = self.huim.read_json(pathlib.Path("dev_data_version/templates.json"))
         self.init_calculator_data()
         self.active_data_version = -1
         self.huim.logger.info(f"Active Data Version: DEV")
@@ -435,7 +446,7 @@ class H_data_M():
             if custom_input_options is None:
                 continue
             input_variables[data_loc]["initial"] = self.get_data(data_loc)
-        self.huim.new_edit_vars("custom_input_" + choice_layer, input_variables, lambda results: self.set_custom_inputs(results, "custom_input_" + choice_layer))
+        self.huim.new_edit_vars("custom_input_" + choice_layer, input_variables, lambda results: self.set_custom_inputs(results, "custom_input_" + choice_layer), relwidth=0.2, relheight=0.6)
         return
 
     def set_custom_inputs(self, edited_data_locs, request_id):
@@ -465,130 +476,3 @@ class H_data_M():
 
     def max_tier_minion(self, minion_id):
         return int(list(self.calculator_data[minion_id]["speed"].keys())[-1])
-
-
-"""
-Calculator Data Notes
-
-If information has been checked, there is "# correct" behind it with the date of the test.
-If information has been checked but still isn't a logical value, then there is "# correct inaccuracy" behind it with the date of the test.
-These are inaccuracies from Hypixel and they can correct them at any point in time, so they should be checked regularly
-If that date is missing, it was confirmed by an old test and might need to be checked again.
-
-
-LAPIS_MINION: drops  # correct
-HARD_STONE_MINION: drops  # correct (2026-7-27)
-WHEAT_MINION: drops  # correct
-NETHER_WART_MINION: drops  # correct (2025-10-18)
-FLOWER_MINION: drops  # TODO: check
-FLOWER_MINION: tags  # correct
-FISHING_MINION: drops  # good average (2025-10-24)
-ZOMBIE_MINION: drops  # correct
-SKELETON_MINION: drops  # correct
-RABBIT_MINION: drops  # correct
-COW_MINION: minion_costs: 12  # correct
-
-INFERNO_FUEL  # exact item ID does not exist
-MITHRIL_WINTER_CRYSTAL  # exact item ID does not exist
-EVERBURNING_FLAME: affected_minions  # correct that spider minion does not have "combat_minion" tag (2026-6-23)
-AUTO_SMELTER, DWARVEN_COMPACTOR: replacement_list: {CLAY_BALL: BRICK}  # correct (2026-1-29)
-COMPACTOR: compacting_list  # does not make Hay Bales anymore
-SUPER_COMPACTOR_3000, DWARVEN_COMPACTOR: compacting_list  # correct that they do not compact the following items
-- WHEAT -> ENCHANTED_BREAD
-- CHILI_PEPPER -> STUFFED_CHILI_PEPPER
-- HEMOGLASS -> HEMOBOMB
-- ENCHANTED_GHAST_TEAR -> SILVER_FANG  # correct (2026-7-27)
-
-WOOD_PICKAXE: prices  # Lumber Merchant
-WOOD_SPADE: prices  # Lumber Merchant
-WOOD_HOE: prices  # Lumber Merchant
-WOOD_SWORD: prices  # Lumber Merchant
-WOOD_AXE: prices  # Lumber Merchant
-FISHING_ROD: recipe  # +/- 3 sticks
-INFERNO_FUEL: prices  # this custom price will be automatically updated by the calculator based on grade and distillate
-FLINT_SHOVEL: recipe  # +/- 2 sticks
-HUNTER_KNIFE: prices  # Rusty
-PET_ITEM_MINING_SKILL_BOOST_COMMON: prices  # Zog
-PET_ITEM_FARMING_SKILL_BOOST_COMMON: prices  # Zog
-PET_ITEM_FARMING_SKILL_BOOST_RARE: prices  # 100 brass at 1250 coins per brass
-PET_ITEM_FARMING_SKILL_BOOST_EPIC: prices  # Duncan
-PET_ITEM_FISHING_SKILL_BOOST_COMMON: prices  # Zog
-PET_ITEM_COMBAT_SKILL_BOOST_COMMON: prices  # Zog
-PET_ITEM_COMBAT_SKILL_BOOST_UNCOMMON: prices  # Zog
-PET_ITEM_FORAGING_SKILL_BOOST_COMMON: prices  # Zog
-PET_ITEM_ALL_SKILLS_BOOST_COMMON: prices  # Zog
-SUPER_SCRUBBER: prices  # Plumber Joe
-
-MITHRIL_WINTER_CRYSTAL: speed_boost  # correct
-
-Offline cooldown of the following upgrades are not confirmed:
-- LESSER_SOULFLOW_ENGINE
-- SOULFLOW_ENGINE
-- BERBERIS_FUEL_INJECTOR
-
-ENCHANTED_SHEARS: upgrade_effects  # Base drop wool gets set to 0. For online, its possible that the sheep regrow their wool, making it up to 3 wool per spawn and harvest, needs testing
-
-Compacting recipes notes:
-GLOWSTONE  # TODO: check if its not per 160 with amount 4
-SNOW_BALL  # TODO: check per and amount
-SNOW_BLOCK  # TODO: check per and amount
-ENCHANTED_RED_MUSHROOM  # correct (2025-12-22)
-ENCHANTED_BROWN_MUSHROOM  # correct (2025-12-22)
-CACTUS  # correct (2025-12-17)
-ENCHANTED_COCOA  # correct (2025-12-19)
-CRUDE_GABAGOOL  # correct
-SUPER_EGG  # correct
-POISONOUS_POTATO  # correct (2026-7-29)
-
-Collection notes:
-IRON_ORE: correct (2026-12-7)
-GOLD_ORE: correct (2026-12-7)
-HUGE_MUSHROOM_1: amount correct inaccuracy (2026-12-7)
-HUGE_MUSHROOM_2: amount correct inaccuracy (2026-12-7)
-FLINT: type correct (2026-12-7)
-ENCHANTED_FLINT: type correct (2026-12-7)
-
-The following items are not produced by minions anymore:
-- HAY_BLOCK
-- ENCHANTED_BREAD
-
-
-The following materials are not in bazaar:
-- STONE
-- GLOWSTONE
-- GLASS
-- CLAY
-- CLAY_BRICK
-- BRICK
-- COAL_BLOCK
-- IRON_ORE
-- IRON_BLOCK
-- GOLD_ORE
-- GOLD_BLOCK
-- DIAMOND_BLOCK
-- LAPIS_BLOCK
-- REDSTONE_BLOCK
-- EMERALD_BLOCK
-- QUARTZ_BLOCK
-- INK_SACK:2
-- RED_ROSE:1
-- RED_ROSE:2
-- RED_ROSE:3
-- RED_ROSE:4
-- RED_ROSE:5
-- RED_ROSE:6
-- RED_ROSE:7
-- RED_ROSE:8
-- DOUBLE_PLANT:1
-- DOUBLE_PLANT:4
-- DOUBLE_PLANT:5
-- DYE_BYZANTIUM
-- DYE_FLAME
-- SLIME_BLOCK
-
-The following items are not in Hypixel's Item API:
-- FRENCH_FRIES
-- ENCHANTED_SHEARS
-- SLEEPY_HOLLOW
-
-"""

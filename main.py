@@ -31,8 +31,7 @@ except ModuleNotFoundError as import_error:
         print(f"ERROR - import - Could not find {missing_package} module,\nplease install this module using PIP")
     exit()
 
-#%% Settings
-
+#%% External Settings
 external_add_on_classes = {"official": Hero_add_ons.Calc_add_ons}
 # Add-ons are functions that use the main calculator for more specific calculations.
 # Add-ons can have no output or send output to the calculator through collect_add_on_output.
@@ -44,117 +43,15 @@ external_add_on_classes = {"official": Hero_add_ons.Calc_add_ons}
 #   the function referenced will be called without any arguments,
 #   "pre" or "post" determine if the auto-run option will happen before or after the main calculation
 
-# Setup Templates
-templateList = {
-    "Choose Template": {},  # would suggest to keep this one
-    "Load ID": {},  # would suggest to keep this one too
-    "Clean": {},  # would suggest to also keep this one
-    "Crystal and Pet": {},
-    "Corrupt": {
-        "hopper": "ENCHANTED_HOPPER",
-        "upgrade1": "CORRUPT_SOIL",
-        "upgrade2": "DIAMOND_SPREADING",
-        "sell_loc": "Hopper",
-    },
-    "Compact": {
-        "sell_loc": "Best (NPC/Bazaar)",
-        "upgrade1": "SUPER_COMPACTOR_3000",
-    },
-    "Compact Corrupt": {
-        "sell_loc": "Best (NPC/Bazaar)",
-        "hopper": "ENCHANTED_HOPPER",
-        "upgrade1": "SUPER_COMPACTOR_3000",
-        "upgrade2": "CORRUPT_SOIL",
-    },
-    "Cheap speed": {
-        "fuel": "ENCHANTED_LAVA_BUCKET",
-        "upgrade2": "DIAMOND_SPREADING",
-        "beacon": "NONE",
-        "infusion": False,
-        "free_will": False,
-        "postcard": True
-    },
-    "No permanent speed": {
-        "fuel": "PLASMA_BUCKET",
-        "upgrade2": "FLYCATCHER_UPGRADE",
-        "beacon": "BEACON_5",
-        "infusion": False,
-        "free_will": False,
-        "postcard": True
-    },
-    "Max speed": {
-        "fuel": "PLASMA_BUCKET",
-        "upgrade2": "FLYCATCHER_UPGRADE",
-        "beacon": "BEACON_5",
-        "infusion": True,
-        "free_will": True,
-        "postcard": True
-    },
-    "Hyper speed": {
-        "fuel": "HYPER_CATALYST",
-        "upgrade2": "FLYCATCHER_UPGRADE",
-        "beacon": "BEACON_5",
-        "infusion": True,
-        "free_will": True,
-        "postcard": True
-    },
-    "Solo Wisdom": {  # consists of non-random sources of wisdom that can be achieved alone on the private island, excluding pets
-        "mining_wisdom": 103.1,  # Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Refined Divine drill with Compact X (10 + 10), Dimensional Mythic armor (4 * 3), Cavern Wisdom (6.5), Blue Omelette Seasoned Mineman (15.1)
-        "combat_wisdom": 113.5,  # Hunter Ring (5), Abicase (1.5), Bubba Blister (2), Rift Necklace (1), cookie (25), god pot (30), Celestial Mason Jar (3), Veteran (10), unique slayer tier kills (6 + 6 + 6 + 12 + 6)
-        "farming_wisdom": 190,  # Agarimoo Artifact (1), Abicase (1.5), Lunar Legendary Pelt Belt (1 + 3), Lunar Mythic Zorro's Cape during Contest (2 * (1 + 4)), Lunar Mythic Rift Necklace (1 + 6), Lunar Mythic Gillsplash Gloves (4), Blessed Legendary Mk. III farming tool with Cultivating X (3 + 5 + 10), Mythic Sunny armor (4 * 6), cookie (25), god pot (20), Celestial Mason Jar (3), Very Moldy Bread (30 + 5), Garden Wisdom (6.5), Sowledge Chip (30), Fruit Bowl (1)
-        "fishing_wisdom": 92,  # Agarimoo Artifact (1), Chumming Talisman (1), Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Moby-Duck (30 + 1), Sea Wisdom (6.5), Ship Parts (1.5), Ship Crew (0.5), Mysterious Package (1)
-        "foraging_wisdom": 98.32,  # Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), David's Cloak (5), Foraging Wisdom Boosters armor and equipment (4 + 2), Moonglade Legendary Axe with Absorb X, Foraging Wisdom Boosters and essence shop perk Axed I ((5 + 10 + 1) * 1.02), Efficient Forager (15), Foraging Wisdom (6.5)
-        "alchemy_wisdom": 54.5,  # Witch's Artifact (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Spider Slayer VIII (5)
-        "force_switch_on": "wisdom_inputs"
-    },
-    "Full Coop Wisdom": {  # effective wisdom of 8 players, for each player same sources as above, but no tools, armor or equipment. Calculated as `8 * (1 + W / 100) = (1 + (700 + 8 * W) / 100)`
-        "mining_wisdom": 1268,  # Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Cavern Wisdom (6.5), Seasoned Mineman (15)
-        "combat_wisdom": 1600,  # Hunter Ring (5), Abicase (1.5), Bubba Blister (2), cookie (25), god pot (30), Celestial Mason Jar (3), Veteran (10), unique slayer tier kills (6 + 6 + 6 + 12 + 6)
-        "farming_wisdom": 1684,  # Agarimoo Artifact (1), Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Very Moldy Bread (30 + 5), Garden Wisdom (6.5), Sowledge Chip (30), Fruit Bowl (1)
-        "fishing_wisdom": 1436,  # Agarimoo Artifact (1), Chumming Talisman (1), Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Moby-Duck (30 + 1), Sea Wisdom (6.5), Ship Parts (1.5), Ship Crew (0.5), Mysterious Package (1)
-        "foraging_wisdom": 1268,  # Abicase (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Efficient Forager (15), Foraging Wisdom (6.5)
-        "alchemy_wisdom": 1136,  # Witch's Artifact (1.5), cookie (25), god pot (20), Celestial Mason Jar (3), Spider Slayer VIII (5)
-        "force_switch_on": "wisdom_inputs"
-    },
-    "Combat Pet Leveling": {
-        "expshareitem": True,
-        "pet_growth": 77,  # Taming (60), Pet Growth Potion (10), Beastmaster Crest (5), Jacobus Register (1), Streamer's Century Cake (1)
-        "taming": 60,
-        "falcon_attribute": 10,
-        "pet_exp_boost": "PET_ITEM_COMBAT_SKILL_BOOST_EPIC",
-        "toucan_attribute": 10,
-        "force_switch_on": "pet_leveling"
-    },
-    "Farming Pet Levelling (Diana)": {
-        "expshareitem": True,
-        "taming": 60,
-        "pet_exp_boost": "PET_ITEM_FARMING_SKILL_BOOST_EPIC",
-        "toucan_attribute": 10,
-        "PERK_SHARING_IS_CARING": True,
-        "pet_growth": 102,  # Taming (60), Diana (25), Pet Growth Potion (10), Beastmaster Crest (5), Jacobus Register (1), Streamer's Century Cake (1)
-        "force_switch_on": ["pet_leveling", "mayor_perk_inputs"]
-    },
-    "Maxed Inferno Minion": {
-        "minion": "INFERNO_MINION",
-        "amount": 33,
-        "fuel": "INFERNO_FUEL",
-        "inferno_grade": "HYPERGOLIC_GABAGOOL",
-        "inferno_distillate": "CRUDE_GABAGOOL_DISTILLATE",
-        "inferno_eyedrops": False,
-        "sell_loc": "Best (NPC/Bazaar)",
-        "upgrade1": "SUPER_COMPACTOR_3000",
-        "upgrade2": "FLYCATCHER_UPGRADE",
-        "chest": "XXLARGE_ENCHANTED_CHEST",
-        "beacon": "BEACON_5",
-        "beacon_fuel": "SCORCHED_POWER_CRYSTAL",
-        "infusion": True,
-        "free_will": True,
-        "postcard": True,
-        "bazaar_sell_type": "buyPrice",
-        "bazaar_buy_type": "sellPrice",
-        "sell_form": 1
-    }
-}
+external_templates = {}
+# templates are setup data that can be quickly loaded into the inputs
+# entry structure:
+# "Template Name": {
+#   "var_key": internal value,
+#   ...
+#   "force_switch_on": ["switch_id", ...]
+# }
+# force_switch_on forces the specified group of hidden inputs to be shown
 
 #%% Main Class
 
@@ -204,6 +101,9 @@ class Calculator(tk.Tk):
         # Getting calculator data
         self.md = HDM.H_data_M(self.huim, self.version, found_settings["data_version"])
 
+        # External templates
+        self.md.templates.update(external_templates)
+
         # Define variables
         self.data_version = HPM.Hvar(self.huim, key="data_version", vtype="storage", dtype=int, display="Data Version", initial=found_settings["data_version"])
         self.number_shorthand = HPM.Hvar(self.huim, key="number_shorthand", vtype="setting", dtype=bool, display="Number Shorthand", initial=found_settings["number_shorthand"])
@@ -214,7 +114,7 @@ class Calculator(tk.Tk):
         self.output_to_clipboard = HPM.Hvar(self.huim, key="output_to_clipboard", vtype="setting", dtype=bool, display="Output to Clipboard", initial=found_settings["output_to_clipboard"])
         self.debug_mode = HPM.Hvar(self.huim, key="debug_mode", vtype="setting", dtype=bool, display="Debug Mode", initial=found_settings["debug_mode"])
         self.color_palette = HPM.Hvar(self.huim, key="color_palette", vtype="setting", dtype=str, display="Color Palette", initial=found_settings["color_palette"], options=HPM.color_palettes_names)
-        self.template = HPM.Hvar(self.huim, key="template", vtype="input", display="Templates", initial="Choose Template", dtype=str, frame="inputs_minion_grid", options=list(templateList.keys()), command=self.load_template)
+        self.template = HPM.Hvar(self.huim, key="template", vtype="input", display="Templates", initial="Choose Template", dtype=str, frame="inputs_minion_grid", options=list(self.md.templates.keys()), command=self.load_template)
         self.load_ID = HPM.Hvar(self.huim, key="load_id", vtype="input", dtype=str, frame="inputs_minion_grid", display="Load ID", initial=found_settings["calculated_ID"])
         self.minion = HPM.Hvar(self.huim, key="minion", vtype="input", dtype=str, display="Minion", frame="inputs_minion_grid", initial="CUSTOM_MINION", options=self.md.get_display_options(self.md.input_options["minion"]), command=lambda x: self.multiswitch('minion', x))
         self.miniontier = HPM.Hvar(self.huim, key="miniontier", vtype="input", dtype=int, display="Tier", frame="inputs_minion_grid", initial=12, options=self.md.input_options["miniontier"], command=lambda x: self.multiswitch('minion', x))
@@ -685,14 +585,15 @@ class Calculator(tk.Tk):
         """
         Handles the input from the template input.
         If "Load ID" is selected it sends the inputted ID to the decoder.
-        If "Clean" is selected it sets every variable with "vtype" equal to "input" to its "initial".
-        Otherwise it is a key from templateList which has as value a dict with variable keys and values.
+        If "Clean" is selected it sets every variable of self.md.id_order to its initial, except minion, minion tier, and amount.
+        If "Crystal and Pet" is selected it sets crystal and afkpet to an applicable Floating Crystal and Boosting Pet.
+        Otherwise it is a key from self.md.templates which has as value a dict with variable keys and values.
         If the variable has a load function with switches, it runs that too.
 
         Parameters
         ----------
-        templateName : str
-            Name of the template. Must be a key in templateList.
+        template_name : str
+            Name of the template. Must be a key in self.md.templates.
 
         Returns
         -------
@@ -709,7 +610,7 @@ class Calculator(tk.Tk):
         elif template_name == "Crystal and Pet":
             template = self.md.crystal_and_pet(self.minion.parsing_function(self.minion.get_ui(True)))
         else:
-            template = templateList[template_name]
+            template = self.md.templates[template_name]
         self.huim.shorthand_number_outputs = False
         for var_key, val in template.items():
             if var_key == "force_switch_on":
@@ -905,7 +806,7 @@ class Calculator(tk.Tk):
 
     def decode_id(self, setup_id):
         """
-        Generates a template structure for load_template() from a given setup ID.
+        Generates setup_data from a given setup ID.
 
         Parameters
         ----------
@@ -915,7 +816,7 @@ class Calculator(tk.Tk):
         Returns
         -------
         dict
-            Template structure for load_template().
+            setup_data
 
         """
         setup_data = {}
