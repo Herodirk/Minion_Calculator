@@ -1265,7 +1265,10 @@ class Calculator(tk.Tk):
             "speed_bonus": {},  # "ID": {amount: +%, affected_minions: [affected minion tags and IDs]}
             "compacting": {},  # "ID": {item: compacting recipes}
             "expanding": 0,
-            "lazulian_brain": 0
+            "replace_with_xp": {
+                "additive_removed_harvests": 0,
+                "additive_xp_multiplier": 0
+            }
         }
         upgrade_ids = [minion_fuel_id, setup_data["upgrade1"], setup_data["upgrade2"]]
         if setup_data["custom_upgrade_toggle"]:
@@ -1280,8 +1283,11 @@ class Calculator(tk.Tk):
                     for item, amount in upgrade_effect_data.items():
                         upgrade_effects["spreading"][item] = amount
                         drops_list[item] = 0
-                elif effect_type in ["expanding", "lazulian_brain"]:
+                elif effect_type == "expanding":
                     upgrade_effects[effect_type] += upgrade_effect_data
+                elif effect_type == "replace_with_xp":
+                    for effect_property, amount in upgrade_effect_data.items():
+                        upgrade_effects[effect_type][effect_property] += amount
                 else:
                     upgrade_effects[effect_type][upgrade] = upgrade_effect_data
         return upgrade_ids, upgrade_effects
@@ -1366,9 +1372,9 @@ class Calculator(tk.Tk):
         :param seconds_per_action: float, seconds per minion action
         :param setup_data: dict, needed setup data: setup data for self.get_mayor_boosts
         """
-        if "LAZULIAN_BRAIN" in upgrade_ids:
-            lazulian_brain_amount = upgrade_effects["lazulian_brain"]
-            removed_harvests = harvests_per_time * (0.5 * lazulian_brain_amount)
+        if upgrade_effects["replace_with_xp"]["additive_removed_harvests"] != 0:
+            # Lazulian Brain
+            removed_harvests = harvests_per_time * upgrade_effects["replace_with_xp"]["additive_removed_harvests"]
             if afk_toggle:
                 # spreadings do not trigger from removed drops, so remove them too
                 self.get_base_drops(drops_list, upgrade_effects, minion, - removed_harvests, drop_multiplier)
@@ -1388,7 +1394,7 @@ class Calculator(tk.Tk):
                 "alchemy": "ALCHEMY_XP"
             }
             for skill, amount in removed_xp.items():
-                drops_list[skill_items[skill]] = (1 + lazulian_brain_amount) * amount
+                drops_list[skill_items[skill]] = (1 + upgrade_effects["replace_with_xp"]["additive_xp_multiplier"]) * amount
         for upgrade, effect_data in upgrade_effects["adding"].items():
             # adding upgrades are like Corrupt Soils
             specific_multiplier = 1
@@ -1454,13 +1460,13 @@ class Calculator(tk.Tk):
         distillate_chance = self.md.get_data("INFERNO_FUEL.data.distillate_chance")
         distillate_harvests = harvests_per_time * distillate_chance
         lazulian_multiplier = 1
-        if "LAZULIAN_BRAIN" in upgrade_ids:
+        if upgrade_effects["replace_with_xp"]["additive_removed_harvests"] != 0:
             if afk_toggle:
                 # While online, Lazulian Brain only reduces base drops
-                lazulian_multiplier = 0.5
+                lazulian_multiplier = 1 - upgrade_effects["replace_with_xp"]["additive_removed_harvests"]
             else:
                 # While offline, Lazulian Brain reduces both base and distillate drops
-                distillate_harvests *= 0.5
+                distillate_harvests *= 1 - upgrade_effects["replace_with_xp"]["additive_removed_harvests"]
         if afk_toggle:
             # While online, spreading upgrades do not trigger from distillate harvests, so remove those too
             self.get_base_drops(drops_list, upgrade_effects, minion, - distillate_harvests * lazulian_multiplier, drop_multiplier)
