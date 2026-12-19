@@ -298,6 +298,7 @@ class H_data_M():
         self.init_calculator_data()
         self.active_data_version = version
         self.huim.logger.debug(f"Active Data Version: {version}")
+        return
 
     def init_calculator_data(self):
         """
@@ -313,6 +314,9 @@ class H_data_M():
         raw_collection_data = self.huim.call_API(r"https://api.hypixel.net/resources/skyblock/collections", "Hypixel Collection API")
         if "success" not in raw_item_data or raw_item_data["success"] is False:
             self.huim.logger.error("Hypixel Item API call was unsuccessful")
+            return
+        if "success" not in raw_collection_data or raw_collection_data["success"] is False:
+            self.huim.logger.error("Hypixel Collection API call was unsuccessful")
             return
         dict_item_data = {}
         for item_data in raw_item_data["items"]:

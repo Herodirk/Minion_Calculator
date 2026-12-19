@@ -33,17 +33,17 @@ class Calc_add_ons():
             }, lambda results: self.basic_minion_loop(results))
         self.calc.huim.new_edit_vars("inferno_minion_loop", {
             "setup_cost_limit": {"dtype": str, "display": "Setup Cost Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
-            "amount_limit": {"dtype": str, "display": "Minion Amount Limit", "initial": 32, "options": None, "parsing": self.calc.huim.function_composition(int, self.calc.huim.format_str_to_number)},
+            "amount_limit": {"dtype": str, "display": "Minion Amount Limit", "initial": 33, "options": None, "parsing": self.calc.huim.function_composition(int, self.calc.huim.format_str_to_number)},
             "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
             }, lambda results: self.inferno_minion_loop(results))
         self.calc.huim.new_edit_vars("collection_maxing", {
             "collection": {"dtype": str, "display": "Collection", "initial": "Cobblestone", "options": list(collections_list.keys()), "parsing": lambda col: collections_list[col]},
-            "collection_amount": {"dtype": str, "display": "Collection Amount", "initial": "max", "options": None, "parsing": lambda text: "max" if text.lower() == "max" else self.calc.huim.format_str_to_number(text)},
+            "collection_amount": {"dtype": str, "display": "Collection amount", "initial": "max", "options": None, "parsing": lambda text: "max" if text.lower() == "max" else self.calc.huim.format_str_to_number(text)},
             "sort_by": {"dtype": str, "display": "Sort By", "initial": "Fastest Time", "options": ["Fastest Time", "Lowest Setup Cost", "Lowest Total Cost"]},
             "time_limit": {"dtype": str, "display": "Time Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
             "time_limit_unit": {"dtype": str, "display": "Time Limit Unit", "initial": "Days", "options": self.calc.md.input_options["time_unit"]},
             "setup_cost_limit": {"dtype": str, "display": "Setup Cost Limit", "initial": 0, "options": None, "parsing": self.calc.huim.format_str_to_number},
-            "amount_limit": {"dtype": str, "display": "Minion Amount Limit", "initial": 32, "options": None, "parsing": self.calc.huim.function_composition(int, self.calc.huim.format_str_to_number)},
+            "amount_limit": {"dtype": str, "display": "Minion Amount Limit", "initial": 33, "options": None, "parsing": self.calc.huim.function_composition(int, self.calc.huim.format_str_to_number)},
             "markdown_output": {"dtype": bool, "display": "Markdown Output", "initial": True, "options": None}
             }, lambda results: self.collection_maxing(results))
         self.calc.huim.new_edit_vars("partial_setup_cost", {setup_part_key: {"dtype": bool, "display": setup_part_display, "initial": True, "options": None} for setup_part_key, setup_part_display in {"minion": "Minion", "fuel": "Fuel", "hopper": "Hopper", "upgrade1": "Upgrade 1", "upgrade2": "Upgrade 2", "infusion": "Infusion", "free_will": "Free Will", "chest": "Chest", "beacon": "Beacon", "crystal": "Crystal", "postcard": "Postcard", "potato_accessory": "Potato Accessory","pet_exp_boost": "Pet EXP Boost","expshareitem": "EXP Share Item","toucan_attribute": "Toucan Shards","falcon_attribute": "Falcon Shards"}.items()}, lambda results: self.partial_setup_cost(results))
@@ -513,7 +513,7 @@ class Calc_add_ons():
         clock_override = False
         setup_data["enchanted_clock"] = False
 
-        if self.md.has_data_tag(minion_type, "only_harvests"):
+        if self.calc.md.has_data_tag(minion_type, "only_harvests"):
             self.calc.collect_add_on_output("Manual Harvesting", "Cannot manually harvest Fishing Minion")
             return
         

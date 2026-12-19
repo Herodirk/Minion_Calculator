@@ -125,7 +125,7 @@ class H_UI_M():
         self.reduced_amounts = {0: "", 1: "k", 2: "M", 3: "B", 4: "T", 5: "Q"}
         self.expanded_amounts = {"": 0, "k": 1, "M": 2, "B": 3, "T": 4, "Q": 5, "K": 1, "m": 2, "b": 3, "t": 4, "q": 5}
         self.shorthand_number_outputs = shorthand_number_outputs
-        self.regex_shorthand_number = r"[0-9]*\.?[0-9]+[k,M,B,T,Q,K,m,b,t,q]?"
+        self.regex_shorthand_number = r"[0-9]*\.?[0-9]+[kMBTQKmbtq]?"
         self.active_edit_vars = None
         self.edit_vars_requests = {}
 
@@ -790,6 +790,8 @@ class H_UI_M():
         except:
             isolated_number = fallback
             self.logger.error("failed to parse number: " + number + ", " + str(type(number)))
+            if fallback is None:
+                return None
         scale_letter = isolated_number[-1]
         numerical_part = isolated_number[:-1]
         if scale_letter not in self.expanded_amounts:

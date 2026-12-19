@@ -117,7 +117,7 @@ class Calculator(tk.Tk):
         self.template = HPM.Hvar(self.huim, key="template", vtype="input", display="Templates", initial="Choose Template", dtype=str, frame="inputs_minion_grid", options=list(self.md.templates.keys()), command=self.load_template)
         self.load_ID = HPM.Hvar(self.huim, key="load_id", vtype="input", dtype=str, frame="inputs_minion_grid", display="Load ID", initial=found_settings["calculated_ID"])
         self.minion = HPM.Hvar(self.huim, key="minion", vtype="input", dtype=str, display="Minion", frame="inputs_minion_grid", initial="CUSTOM_MINION", options=self.md.get_display_options(self.md.input_options["minion"]), command=lambda x: self.multiswitch('minion', x))
-        self.miniontier = HPM.Hvar(self.huim, key="miniontier", vtype="input", dtype=int, display="Tier", frame="inputs_minion_grid", initial=12, options=self.md.input_options["miniontier"], command=lambda x: self.multiswitch('minion', x))
+        self.miniontier = HPM.Hvar(self.huim, key="miniontier", vtype="input", dtype=int, display="Tier", frame="inputs_minion_grid", initial=12, options=self.md.input_options["miniontier"], command=lambda x: self.multiswitch('tier', x))
         self.amount = HPM.Hvar(self.huim, key="amount", vtype="input", dtype=str, display="Amount", frame="inputs_minion_grid", initial=1, options=None, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.fuel = HPM.Hvar(self.huim, key="fuel", vtype="input", dtype=str, display="Fuel", frame="inputs_minion_grid", initial="NONE", options=self.md.get_display_options(self.md.input_options["fuel"]), command=lambda x: self.multiswitch('fuel', x))
         self.inferno_grade = HPM.Hvar(self.huim, key="inferno_grade", vtype="input", dtype=str, display="Grade", frame="inputs_minion_grid", initial="HYPERGOLIC_GABAGOOL", options=self.md.get_display_options(self.md.input_options["inferno_grade"]))
@@ -182,7 +182,7 @@ class Calculator(tk.Tk):
         self.actiontime = HPM.Hvar(self.huim, key="actiontime", vtype="output", dtype=float, display="Action time (s)", frame="outputs_setup_grid", initial=0.0, switch_initial=False)
         self.harvests = HPM.Hvar(self.huim, key="harvests", vtype="output", dtype=str, display="Harvests", frame="outputs_setup_grid", initial=0.0, switch_initial=False, formatting_function=self.huim.format_number_to_string, parsing_function=self.huim.format_str_to_number)
         self.items = HPM.Hvar(self.huim, key="items", vtype="output", dtype=dict, display="Item amounts", frame="outputs_setup_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for item_id, amount in L.items()])
-        self.collections = HPM.Hvar(self.huim, key="collections", vtype="output", dtype=dict, display="Collection\namounts", fancy_display="Collection Amounts", frame="outputs_setup_grid", widget_width=35, widget_height=5, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(collection_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for collection_id, amount in L.items()])
+        self.collections = HPM.Hvar(self.huim, key="collections", vtype="output", dtype=dict, display="Collection\namounts", fancy_display="Collection amounts", frame="outputs_setup_grid", widget_width=35, widget_height=5, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(collection_id).replace(" ", "\u00A0") + ":", self.huim.format_number_to_string(amount)] for collection_id, amount in L.items()])
         self.item_sell_loc = HPM.Hvar(self.huim, key="item_sell_loc", vtype="output", dtype=dict, display="Sell locations", frame="outputs_profit_grid", widget_width=35, widget_height=None, initial={}, switch_initial=False, formatting_function=lambda L: [[self.md.get_display(item_id).replace(" ", "\u00A0") + ":", sell_loc] for item_id, sell_loc in L.items()])
         self.filltime = HPM.Hvar(self.huim, key="filltime", vtype="output", dtype=float, display="Fill time", frame="outputs_setup_grid", initial=0.0, switch_initial=False)
         self.used_storage = HPM.Hvar(self.huim, key="used_storage", vtype="output", dtype=int, display="Used Storage", frame="outputs_setup_grid", initial=0, switch_initial=False)
@@ -533,7 +533,7 @@ class Calculator(tk.Tk):
         self.AH_items = []
         self.recipe_items = []
         self.init_prices()
-        self.huim.logger.debug("Updated NPC prices")
+        self.huim.logger.debug("Sorted prices")
         self.update_prices(cooldown_warning=False, in_gui=True)
 
         self.huim.logger.info("Ready")
@@ -556,19 +556,20 @@ class Calculator(tk.Tk):
 
         """
         if multi_ID == "minion":
+            self.miniontier.set_ui(self.md.max_tier_minion(self.minion.parsing_function(control)))
+            self.huim.toggle_switch("potato_accessory_switch", control + str(self.afk.get_ui(True)))
+            self.huim.toggle_switch("rising_celsius", control)
+        elif multi_ID == "tier":
             minion = self.minion.parsing_function(self.minion.get_ui(True))
-            if type(control) == str or not self.md.check_data(f"{minion}.speed.{self.miniontier.get_ui(True)}"):
+            if not self.md.check_data(f"{minion}.speed.{control}"):
                 self.miniontier.set_ui(self.md.max_tier_minion(minion))
-            if type(control) == str:
-                self.huim.toggle_switch("potato_accessory_switch", control + str(self.afk.get_ui(True)))
-                self.huim.toggle_switch("rising_celsius", control)
         elif multi_ID == "fuel":
             self.huim.toggle_switch("infernofuel", control)
             self.huim.toggle_switch("fuel_amount", self.md.calculator_data[self.fuel.parsing_function(control)]["fuel_duration"])
         elif multi_ID == "afk":
-            afkState = self.afk.get_ui(True)
-            self.huim.toggle_switch("afking", afkState)
-            self.huim.toggle_switch("potato_accessory_switch", self.minion.get_ui(True) + str(afkState))
+            afk_state = self.afk.get_ui(True)
+            self.huim.toggle_switch("afking", afk_state)
+            self.huim.toggle_switch("potato_accessory_switch", self.minion.get_ui(True) + str(afk_state))
         elif multi_ID == "pet_leveling":
             self.huim.toggle_switch("pet_leveling", control)
             mayor = self.var_dict["PERK_SHARING_IS_CARING"].get_ui(True)
@@ -664,12 +665,9 @@ class Calculator(tk.Tk):
             force = True
 
         # Getting data
-        if self.var_dict[var_key].has_tag("key_replace_bool"):  # special case: output key instead of the boolean
-            if calculation_data[var_key] is True:
-                data = f"{self.var_dict[var_key].get_display(True)}"
-            else:
-                return None  # no output if zero-like
-        elif var_key == "special_layout":  # special case: special layout description instead of True
+        if self.var_dict[var_key].has_tag("key_replace_bool") and calculation_data[var_key] is True:  # special case: output key instead of True
+            data = f"{self.var_dict[var_key].get_display(True)}"
+        elif var_key == "special_layout" and calculation_data[var_key] is True:  # special case: special layout description instead of True
             data = self.md.get_data(self.minion.parsing_function(calculation_data["minion"]) + ".notes.Special Layout", "None")
         elif var_key == "custom_upgrade_toggle" and calculation_data[var_key]:
             data = f"Speed boost: {self.md.calculator_data["CUSTOM_UPGRADE"]["speed_boost"]}, Drop multiplier: {self.md.calculator_data["CUSTOM_UPGRADE"]["drop_multiplier"]}, XP multiplier: {self.md.calculator_data["CUSTOM_UPGRADE"]["xp_multiplier"]}"
@@ -1219,10 +1217,6 @@ class Calculator(tk.Tk):
             Final actions per harvest.
         seconds_per_action : float
             Final seconds per action
-        afk_toggle : boolean
-            True if AFKing, False if offline
-        drop_multiplier : float
-            Total drop multiplier
         setup_data : dict
             needed setup data: empty_time_unit, empty_time_amount
 
@@ -1412,7 +1406,7 @@ class Calculator(tk.Tk):
                     # the egg on spawn is affected by drop multipliers and spreadings
                     self.add_drops("EGG", harvests_per_time * drop_multiplier, drops_list, upgrade_effects["spreading"], upgrade_effects["replacing"])
                 for item, amount in effect_data.items():
-                    self.add_drops(item, harvests_per_time * amount * specific_multiplier, drops_list)
+                    self.add_drops(item, harvests_per_time * amount * specific_multiplier, drops_list, None, upgrade_effects["replacing"])
             else:
                 for item, amount in effect_data.items():
                     self.add_drops(item, harvests_per_time * amount * specific_multiplier, drops_list, upgrade_effects["spreading"], upgrade_effects["replacing"])
@@ -2046,6 +2040,7 @@ class Calculator(tk.Tk):
             self.statusC.configure(bg="yellow")
             self.statusC.update()
             self.add_ons_output_container.get().clear()
+            self.add_ons_output_container.set_ui()
             for add_on_name, auto_run_bool in self.add_ons_auto_run["pre"].items():
                 if auto_run_bool.get():
                     self.add_ons_list[add_on_name]["function"]()
